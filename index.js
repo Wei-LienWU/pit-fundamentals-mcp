@@ -3,7 +3,7 @@
  * pit-fundamentals-mcp — company fundamentals from official filings, dated by
  * filing, for any MCP client.
  *
- * The user never sees an API at all. They ask
+ * Rung 3 of the no-code ladder: the user never sees an API at all. They ask
  * "what was Apple's revenue as of the start of 2022?" and the assistant
  * fetches figures that each carry their filing date as each market records
  * it, and the `as_of` parameter filters to `filed <= as_of`.
@@ -11,8 +11,8 @@
  * Auth: TRADINGAGENT_API_KEY, or the literal "demo" key, which needs no
  * signup and covers every company at its most recent reported fiscal year,
  * plus full history for a sample set (call get_coverage for the current list
- * rather than trusting a number here). Data on the demo key is supplied under
- * the Trading Agent Data Free Licence (https://www.tradingagentapp.com/licences/free);
+ * rather than trusting a number here). Free Data is supplied under the
+ * Trading Agent Data Free Licence (https://www.tradingagentapp.com/licences/free);
  * using it means you accept that licence.
  */
 import { McpServer } from "@modelcontextprotocol/server";

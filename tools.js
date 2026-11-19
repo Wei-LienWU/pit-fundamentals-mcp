@@ -1,8 +1,12 @@
 /**
  * The tool definitions of pit-fundamentals-mcp: names, descriptions, input
- * schemas and what each tool returns. The same tool definitions serve both
- * the npm package (stdio, index.js) and the remote server at
- * https://www.tradingagentapp.com/api/mcp.
+ * schemas and what each tool returns. ONE copy serves both servers: the npm
+ * package (stdio, index.js) and the remote server at
+ * https://www.tradingagentapp.com/api/mcp (frontend-next/app/api/mcp), which
+ * carries a byte-identical copy at frontend-next/lib/mcp/tools.js because the
+ * website is built from frontend-next alone. Edit this file, then run
+ * `node frontend-next/scripts/sync-mcp-tools.mjs`; frontend-next's
+ * test:mcp fails while the two differ.
  *
  * No imports, so it runs unchanged in both places: zod, the API call and the
  * company search are handed in by the server that registers the tools.
@@ -23,12 +27,12 @@ export const MARKET_SEMANTICS =
   "Suffixes are not all listed equities, and not all figures mean what the " +
   "column name suggests. .TW income-statement values are SINGLE-QUARTER " +
   "(three-month) amounts: Taiwan files cumulative year-to-date totals and " +
-  "they are converted before you see them, so do NOT difference adjacent " +
-  "quarters again. A .TW row with fp FY is the full-year total, not a " +
+  "they are converted before they are served, so differencing adjacent " +
+  "quarters again gives wrong figures. A .TW row with fp FY is the full-year total, not a " +
   "quarter. .TW current quarters come from the TWSE OpenAPI (Open " +
   "Government Data License v1.0, attribution required); history from 2013 " +
-  "comes from the TWSE MOPS XBRL archive, which is NOT open data: keep both " +
-  "attribution notices and do not call Taiwan figures open data. US figures " +
+  "comes from the TWSE MOPS XBRL archive, which is NOT open data: both " +
+  "attribution notices apply, and Taiwan figures are not open data. US figures " +
   "(SEC EDGAR) are public information; a US `form` ending /scale-differs-later " +
   "marks a figure that a later 10-K or 10-Q of the company gives for the same period " +
   "about 1,000 or 1,000,000 times larger or smaller (served as filed; the flag " +
@@ -110,6 +114,12 @@ export const MARKET_SEMANTICS =
   "are null. It describes the legal entity, not its group: " +
   "a French group's parent can carry the head-office code 7010Z, which says " +
   "the company is a head office, not what the group sells. " +
+  "`company.industry` (where published) is the register's industry code in its own scheme and " +
+  "version with its source, date and notice; `company.status` (where published) is the register's " +
+  "status: value active, no_end_recorded (no end recorded; not proof of activity), in_restructuring, " +
+  "dissolution_recorded (dissolved, may still be in liquidation), in_liquidation, bankrupt, dissolved (ceased) or deregistered, with the register's own code, the source's own " +
+  "date it took effect (since, null if the source gives none) and the date the source stated it (as_of). " +
+  "Never present no_end_recorded as active. " +
   ".SK is the Slovak Register účtovných závierok (RÚZ, CC0): structured " +
   "statements of companies and other legal persons from financial year " +
   "2019; `filed` is the later of the statement's filing date and the last " +
@@ -141,11 +151,11 @@ export const MARKET_SEMANTICS =
   "Period labels: fp is FY for an annual row; for a quarterly row (US, " +
   "Taiwan) fy and fp are the CALENDAR year and quarter that contain the " +
   "period end, not the company's own fiscal quarter: Apple's quarter ending " +
-  "2025-12-27 is 2025 Q4, which Apple calls Q1 of fiscal 2026, so name a " +
-  "quarter by its period end, not by the label. A latest-view fact with a " +
+  "2025-12-27 is 2025 Q4, which Apple calls Q1 of fiscal 2026, so the period end, not " +
+  "the label, identifies the company's own quarter. A latest-view fact with a " +
   "quarterly fp is ONE quarter's figure, not a full year. " +
-  "Licence: when you relay figures, keep the `attribution` notices and the " +
-  "`licence` notice of the response with them.";
+  "Licence: the source licences require the `attribution` notices and the " +
+  "`licence` notice of the response to accompany the figures wherever they are reproduced.";
 
 /** The disclosed known issues that change what a figure means, in the
  *  tool descriptions and in every data reply (`known_issues`), so an
@@ -208,33 +218,179 @@ export const LINE_ITEM_CODES =
  *  - The latest view's "each metric is its own latest value" and `stale`:
  *    kept in its description, and in the reply's schema.note and schema.stale. */
 const DATA_CAVEATS =
-  "Before using the figures: they are as filed, each keyed to its filing date (`filed`) as its market records " +
-  "it (how each market dates a filing: https://www.tradingagentapp.com/fundamentals/methodology). " +
-  ".TW quarterly values are already SINGLE-QUARTER amounts: do not difference adjacent quarters. For a " +
-  "quarterly row (US, Taiwan) fy and fp are the CALENDAR quarter containing the period end, not the company's " +
-  "fiscal quarter. Each reply's `market_notes` and `schema` give the per-market caveats (solo or group " +
-  "accounts, lawful gaps, charities, flags in `form`); read them before interpreting a figure. Detailed line " +
-  "items follow local accounting rules and keep the filed sign (capex is negative in Taiwan and Japan): call " +
-  "get_data_dictionary before comparing them across markets. When you relay figures, keep the reply's " +
-  "`attribution` and `licence` notices with them.";
+  "Figures are as filed, each keyed to its filing date (`filed`) as its market records it (how each market " +
+  "dates a filing: https://www.tradingagentapp.com/fundamentals/methodology). .TW quarterly values are already " +
+  "SINGLE-QUARTER amounts, so differencing adjacent quarters gives wrong figures. For a quarterly row (US, " +
+  "Taiwan) fy and fp are the CALENDAR quarter containing the period end, not the company's fiscal quarter. " +
+  "Each reply's `market_notes` and `schema` state the per-market caveats (solo or group accounts, lawful gaps, " +
+  "charities, flags in `form`). Detailed line items follow local accounting rules and keep the filed sign " +
+  "(capex is negative in Taiwan and Japan); get_data_dictionary defines them per market. The source licences " +
+  "require each reply's `attribution` and `licence` notices to accompany the figures.";
 
 /** Every tool only reads published filings: no tool changes anything, and
  *  the same call gives the same answer until a new filing arrives. Clients
- *  and directories (Claude's connector directory among them) read these
- *  hints to decide whether a call needs the user's confirmation. */
-const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
+ *  and directories (Claude's connector directory, ChatGPT's plugin
+ *  directory) read these hints to decide whether a call needs the user's
+ *  confirmation; ChatGPT requires readOnlyHint, destructiveHint and
+ *  openWorldHint as explicit booleans on every tool.
+ *
+ *  openWorldHint is false: by OpenAI's definition it marks a tool that
+ *  reaches the public internet or open-ended external entities. These tools
+ *  read only our own bounded catalog of stored filings (the database behind
+ *  the REST API); they never fetch a URL the caller names or reach a
+ *  third-party system at call time. */
+export const READ_ONLY = Object.freeze({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+
+/** The market codes the tools accept: 13 markets, NZC being New Zealand's
+ *  Charities Register. */
+export const MARKET_CODES = ["US", "JP", "TW", "KR", "FR", "BE", "DK", "EE", "SE", "SK", "LV", "AU", "NZC"];
+
+/** REST replies address a developer choosing a plan (links to plans and
+ *  evaluation keys). An assistant answering a question about a company has no
+ *  use for that, and the connector directories do not allow promotion in tool
+ *  output, so the tools state the depth as a fact instead. The licence and
+ *  attribution notices are legal notices and are never changed. */
+const DEPTH_WITHOUT_LICENCE = {
+  scope: "latest_fiscal_year_only",
+  note:
+    "Without a licence key, this reply covers only the most recent fiscal year this company reported (its annual " +
+    "rows, and the quarters of that year up to its year end). Older filings exist for many companies. Full filing " +
+    "history and as_of need a licence key (https://www.tradingagentapp.com/developers). The companies in " +
+    "get_coverage's full_history_sample answer with full history without one.",
+};
+/** `more_with_licence`: one or two plain sentences, only in a reply that the
+ *  caller's access limited (no licence key: the latest fiscal year, no as_of,
+ *  no dated status history), saying what a licence key adds for THAT reply,
+ *  with the licence documents' address (an informational page: no checkout,
+ *  no plan list, no price). A licensed reply carries nothing extra.
+ *
+ *  Directory rules this follows (read 2026-11-17): OpenAI's plugin guidelines,
+ *  Commerce and monetization, allow a plugin to "explain that a certain
+ *  feature is not available with the user's current plan" and "link to an
+ *  informational page", and forbid advertising pricing, free trials or
+ *  promotions, linking to a checkout, and promoting upgrades; Anthropic's
+ *  Software Directory Policy 4.C excludes software that serves
+ *  advertisements or exists primarily as a promotional vehicle, and its
+ *  review criteria reject descriptions that tell Claude to promote products.
+ *  So: facts about this reply, no adjectives, no offer, no price, no trial,
+ *  no instruction to the model. tests/mcp checks the words. */
+export const LICENCE_DOCS_URL = "https://www.tradingagentapp.com/licences";
+export const MORE_WITH_LICENCE = Object.freeze({
+  history:
+    "This reply covers only the company's most recent reported fiscal year. A licence key adds its full filing history " +
+    "back to the earliest filing held for its market, the figures as filed on any past day (as_of) and earlier US and " +
+    `Taiwan quarters; bulk files come with the licences that include them. Licence documents: ${LICENCE_DOCS_URL}`,
+  status:
+    "This reply gives the status in force without its dated history. A licence key adds the dated status periods where " +
+    `the register publishes them, and the status on any past day (as_of). Licence documents: ${LICENCE_DOCS_URL}`,
+  compare:
+    "These values come from each company's most recent reported fiscal year. A licence key adds the values as filed on " +
+    "any past day (as_of) and each company's full filing history behind them (get_fundamentals_history). Licence " +
+    `documents: ${LICENCE_DOCS_URL}`,
+});
+/** A licensed key past its company limit (reason company_limit) is also
+ *  answered at the latest fiscal year, but it HAS a licence: it gets neither
+ *  the no-licence wording nor more_with_licence. */
+const pastCompanyLimit = (depth) => depth?.reason === "company_limit";
+const limitedReply = (out) => out?.history_depth?.scope === "latest_fiscal_year_only" && !pastCompanyLimit(out.history_depth);
+
+const PLAN_LINK_FIELDS = ["evaluation_key", "licences", "pricing", "snapshot"];
+function neutralDepth(depth) {
+  if (!depth || typeof depth !== "object") return depth;
+  if (depth.scope === "latest_fiscal_year_only" && !pastCompanyLimit(depth)) return DEPTH_WITHOUT_LICENCE;
+  // A licensed account past its company limit: keep the facts, leave out
+  // links to plans and REST's note, which addresses a buyer.
+  const rest = { ...depth };
+  for (const k of PLAN_LINK_FIELDS) delete rest[k];
+  if (pastCompanyLimit(depth)) {
+    rest.note =
+      "This licence key has reached its company limit, so this company answers with its most recent reported fiscal " +
+      "year only; the companies it has already read stay at full depth (entities_used, entity_limit, window_days, next_free_on).";
+  }
+  return rest;
+}
+function neutralPointInTime(text) {
+  return typeof text === "string"
+    ? text.replace(/\s*\(free tier\)/i, "").replace("as_of needs a data licence", "as_of needs a licence key")
+    : text;
+}
+function neutralTier(tier) {
+  if (tier === "demo") return "public (no key)";
+  if (tier === "free") return "no licence";
+  return tier;
+}
+function neutralNotes(notes) {
+  if (!notes || typeof notes !== "object") return notes;
+  const out = {};
+  for (const [k, v] of Object.entries(notes)) {
+    out[k] =
+      typeof v === "string"
+        ? v.replace(
+            /,? and a reason to check (\/api\/v1\/fundamentals\/quality) before buying if your use needs revenue/,
+            "; $1 gives the measured share of every metric",
+          )
+        : v;
+  }
+  return out;
+}
+
+/** True when an API data block holds nothing (latest view: {}; history: []). */
+const isEmptyData = (d) =>
+  d == null || (Array.isArray(d) ? d.length === 0 : typeof d === "object" && Object.keys(d).length === 0);
+
+/** The metric names asked for that the reply does not carry. */
+export function missingMetrics(metric, data) {
+  if (!metric) return [];
+  const asked = String(metric).split(",").map((m) => m.trim()).filter(Boolean);
+  const have = new Set(Array.isArray(data) ? data.map((r) => r.m) : Object.keys(data ?? {}));
+  return asked.filter((m) => !have.has(m));
+}
+
+/** A specific message for a reply with no figures in it, or null. */
+export function noDataMessage(out, ticker, metric) {
+  if (!isEmptyData(out?.data)) return null;
+  const company = out?.company ?? {};
+  if (!company.market) {
+    return (
+      `No company was found for the ticker "${ticker}": its suffix is not one of the markets this server covers. ` +
+      "A ticker is a US symbol (e.g. AAPL) or an identifier with a market suffix, e.g. 7203.T or E02144.JP (Japan), " +
+      "2330.TW, 005930.KS, 54562519.DK, 0403091220.BE, 775670417.FR, 10238429.EE, 5560356163.SE, 35942894.SK, " +
+      "40003032949.LV, 96002925948.AU, CC21860.NZC. search_companies finds a ticker from a company name."
+    );
+  }
+  const who = company.name ? `${ticker} (${company.name})` : ticker;
+  if (metric) {
+    return (
+      `No figures for ${metric} were found for ${who}. Either a metric name is not one this server holds ` +
+      "(get_coverage lists the names under metrics and line_items) or the company's filings do not state it."
+    );
+  }
+  return (
+    `No figures were found for ${who} in market ${company.market}. The identifier may be mistyped, or the company ` +
+    "has filed no accounts this server holds. search_companies looks a company up by name."
+  );
+}
 
 /** MCP returns text; JSON is what a model reads most reliably. */
 const toText = (value) => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
-const toError = (err) => ({
-  isError: true,
-  content: [{ type: "text", text: `Error: ${err instanceof Error ? err.message : String(err)}` }],
-});
+const toError = (err) => {
+  const message = (err instanceof Error ? err.message : String(err ?? "")).trim();
+  return {
+    isError: true,
+    content: [{ type: "text", text: `Error: ${message || "the data service gave no reason. Try again in a minute."}` }],
+  };
+};
 
 /** A full history is easily tens of thousands of tokens — enough to crowd out
  *  the conversation it was fetched for. Return the most recent slice and say
  *  so, rather than silently truncating or silently flooding. */
 export const MAX_ROWS = 250;
+
+/** compare_companies: at most this many companies and metrics in one call.
+ *  Each company is one REST call, so ten stay well inside every key's
+ *  per-minute limit. */
+export const MAX_COMPARE = 10;
+export const MAX_COMPARE_METRICS = 5;
 
 /** as_of and from are compared with dates as text on the server, which now
  *  refuses any other spelling (400). Checked here too, so a model gets the
@@ -242,24 +398,35 @@ export const MAX_ROWS = 250;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The fields of an API reply that must travel with its data: the source
- *  attributions, the licence notice (demo and evaluation data are
+ *  attributions, the licence notice (Free Data and Evaluation Data are
  *  supplied under a licence whose notice says that using them means
  *  accepting it), the company's register entry, how the filing dates work,
- *  and whether this is the whole record or only the latest fiscal
+ *  and whether this is the whole record or the free tier's latest fiscal
  *  year. 0.3.8 dropped all but the first, so an agent could not cite the
  *  register and never saw the licence. */
-const envelope = (out) => ({
+const envelope = (out, compact = false) => ({
   ticker: out.ticker,
   as_of: out.as_of,
-  point_in_time: out.point_in_time,
+  point_in_time: neutralPointInTime(out.point_in_time),
   full_history: out.full_history,
-  history_depth: out.history_depth,
+  history_depth: neutralDepth(out.history_depth),
   company: out.company,
   attribution: out.attribution,
   licence: out.licence,
-  market_notes: MARKET_SEMANTICS,
+  // compact: the per-market notes (about 8,000 characters) are left out, for
+  // a caller that has them from an earlier reply. The licence and
+  // attribution notices are never left out.
+  ...(compact ? { compact: COMPACT_NOTE } : { market_notes: MARKET_SEMANTICS }),
   known_issues: KNOWN_ISSUES,
 });
+
+/** The per-market fields get_coverage's compact reply leaves out: long
+ *  prose and loading details, not the counts or measured shares. */
+const COVERAGE_LONG_FIELDS = ["accounting_basis", "fill_rates_note", "last_increment", "manifest_patched_at", "layout", "shard_len", "shards"];
+
+const COMPACT_NOTE =
+  "compact reply: market_notes and schema (the per-market caveats and field definitions) are left out; a reply " +
+  "without compact carries them.";
 
 /** At most `max` rows, chosen so that EVERY metric keeps its most recent
  *  rows. The API sorts by metric name and then fiscal year, so slicing its
@@ -302,7 +469,8 @@ export function recentRowsPerMetric(all, max = MAX_ROWS) {
 
 
 /**
- * Register the five tools on `server`.
+ * Register the eight tools on `server`: the five fundamentals tools, and
+ * get_company_status, compare_companies and get_group_structure (0.5.0).
  *
  *   z       zod v4 (`import * as z from "zod/v4"`), for the input schemas.
  *   api     (path, params) => the API's JSON body for GET /api/v1<path>;
@@ -311,11 +479,25 @@ export function recentRowsPerMetric(all, max = MAX_ROWS) {
  *   around  optional (tool, args, run) => run(): wraps every call, for usage
  *           counting. Whatever it returns is the tool's result.
  *   notice  optional () => a string or null: when a string, it rides in every
- *           reply as `access` (and after an error), e.g. to say the caller is
- *           on the demo key and how to get an evaluation key.
+ *           reply as `access` (and after an error), e.g. to say that a call
+ *           without a licence key covers the latest fiscal year only.
+ *   coverageExtra  optional { description, reply }: a sentence added to
+ *           get_coverage's description and fields added to its reply, for a
+ *           server that registers more tools than these five (the remote
+ *           server's emissions tools). The npm package passes none.
  */
-export function registerTools(server, { z, api, search, around, notice }) {
+export function registerTools(server, { z, api, search, around, notice, coverageExtra }) {
   const isoDay = (what) => z.string().regex(ISO_DAY, "a date written YYYY-MM-DD, e.g. 2022-01-01").optional().describe(what);
+  const compactInput = z
+    .boolean()
+    .optional()
+    .describe("true leaves out the long per-market notes (market_notes, schema) to save tokens; default false");
+  const tickerInput = z
+    .string()
+    .trim()
+    .min(1, "a ticker such as AAPL, 2330.TW or 54562519.DK")
+    .max(40, "a ticker is at most 40 characters")
+    .describe("Ticker symbol, e.g. AAPL or 2330.TW");
   const accessNote = () => (typeof notice === "function" ? notice() : null) || null;
   const asText = (value) => {
     const access = accessNote();
@@ -335,35 +517,42 @@ export function registerTools(server, { z, api, search, around, notice }) {
     "get_latest_fundamentals",
     {
       title: "Latest fundamentals for a company",
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Latest fundamentals for a company" },
       description:
         "The most recent reported value of each metric for one ticker, each with its period (fy, fp), " +
         "period end, filing date and form. Use it for a company's current figures, or with as_of for what had " +
-        "been filed by a given day; call search_companies first if you have a name rather than a ticker. " +
+        "been filed by a given day. search_companies maps a company name to its ticker. " +
         "Inputs: ticker (e.g. AAPL, 2330.TW, 005930.KS, 0403091220.BE, 775670417.FR, CC21860.NZC, and " +
         "10238429.EE, 5560356163.SE, 47239255.SK, 40003032949.LV where get_coverage lists them, and " +
         "96002925948.AU for Australia's tax figures); metric " +
-        "(comma-separated; a name we do not hold is left out); as_of (only filings dated on or before that day). " +
-        "On a free key, a company outside the full-history sample answers from its most recent reported fiscal " +
-        "year only (history_depth says so) and as_of needs a licence or an evaluation key. Each metric is its " +
+        "(comma-separated; a name we do not hold is listed in metrics_not_found); as_of (only filings dated on or " +
+        "before that day); compact (true leaves out market_notes and schema). Without a licence key, a company " +
+        "outside the full-history sample answers from its most recent reported fiscal year only (history_depth " +
+        "says so) and as_of is not available. Each metric is its " +
         "own latest value, so two metrics can come from different periods; a quarterly fp is ONE quarter's " +
         "figure, not a year; check `stale` (true: the company has filed since without this metric, so the " +
         "figure is not current). " +
         DATA_CAVEATS + (KNOWN_ISSUES_TEXT ? ` ${KNOWN_ISSUES_TEXT}` : ""),
       inputSchema: z.object({
-        ticker: z.string().describe("Ticker symbol, e.g. AAPL or 2330.TW"),
+        ticker: tickerInput,
         metric: z.string().optional().describe("Comma-separated metrics, e.g. revenue,net_income. Omit for all."),
         as_of: isoDay("Filing-date cut-off, YYYY-MM-DD (e.g. 2022-01-01). Defaults to today."),
+        compact: compactInput,
       }),
     },
-    async ({ ticker, metric, as_of }) => {
+    async ({ ticker, metric, as_of, compact }) => {
       try {
         const out = await api("/fundamentals", { ticker, metric, as_of, view: "latest" });
+        const empty = noDataMessage(out, ticker, metric);
+        if (empty) return asError(new Error(empty));
+        const notFound = missingMetrics(metric, out.data);
         return asText({
-          ...envelope(out),
-          schema: out.schema,
+          ...envelope(out, compact),
+          ...(compact ? {} : { schema: out.schema }),
           ...(out.attributes ? { attributes: out.attributes } : {}),
+          ...(notFound.length ? { metrics_not_found: notFound } : {}),
           data: out.data,
+          ...(limitedReply(out) ? { more_with_licence: MORE_WITH_LICENCE.history } : {}),
         });
       } catch (e) {
         return asError(e);
@@ -375,31 +564,44 @@ export function registerTools(server, { z, api, search, around, notice }) {
     "get_fundamentals_history",
     {
       title: "Reported history for a company",
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Reported history for a company" },
       description:
         "The stored figures for one ticker, one row per metric and period, each with its period (fy, fp), " +
         "period end, filing date and form. Use it for trends and for what was on file at a past date. Inputs: " +
         "ticker, metric (comma-separated), from (earliest period end), as_of (only filings dated on or before " +
-        "that day). On a free key, a company outside the full-history sample answers with its most recent " +
-        "reported fiscal year only: full_history false and history_depth say so, and older filings exist. " +
-        `Long histories are capped at ${MAX_ROWS} rows, keeping the most recent rows of EVERY metric (per_metric ` +
-        "says how many of each); narrow with metric/from for the rest. " +
+        `that day), max_rows (1-${MAX_ROWS}, default ${MAX_ROWS}), compact (true leaves out market_notes and ` +
+        "schema). Without a licence key, a company outside the full-history sample answers with its most recent " +
+        "reported fiscal year only: full_history false and history_depth say so, and older filings exist. Long " +
+        "histories are capped at max_rows, keeping the most recent rows of EVERY metric (per_metric says how many " +
+        "of each); metric and from select older rows. " +
         DATA_CAVEATS + (KNOWN_ISSUES_TEXT ? ` ${KNOWN_ISSUES_TEXT}` : ""),
       inputSchema: z.object({
-        ticker: z.string().describe("Ticker symbol, e.g. AAPL or 2330.TW"),
+        ticker: tickerInput,
         metric: z.string().optional().describe("Comma-separated metrics, e.g. revenue,net_income"),
         as_of: isoDay("Filing-date cut-off, YYYY-MM-DD: only filings dated on or before that day"),
         from: isoDay("Earliest period end to include, YYYY-MM-DD"),
+        max_rows: z
+          .number()
+          .int(`a whole number from 1 to ${MAX_ROWS}`)
+          .min(1, `a whole number from 1 to ${MAX_ROWS}`)
+          .max(MAX_ROWS, `a whole number from 1 to ${MAX_ROWS}`)
+          .optional()
+          .describe(`Most rows to return, 1-${MAX_ROWS} (default ${MAX_ROWS}); every metric keeps its most recent rows`),
+        compact: compactInput,
       }),
     },
-    async ({ ticker, metric, as_of, from }) => {
+    async ({ ticker, metric, as_of, from, max_rows, compact }) => {
       try {
         const out = await api("/fundamentals", { ticker, metric, as_of, from });
+        const empty = noDataMessage(out, ticker, metric);
+        if (empty) return asError(new Error(empty));
         const all = out.data ?? [];
-        const { rows, per_metric } = recentRowsPerMetric(all, MAX_ROWS);
+        const cap = max_rows ?? MAX_ROWS;
+        const { rows, per_metric } = recentRowsPerMetric(all, cap);
         const truncated = all.length > rows.length;
+        const notFound = missingMetrics(metric, all);
         return asText({
-          ...envelope(out),
+          ...envelope(out, compact),
           count: out.count,
           returned: rows.length,
           // `truncated` is this tool's row cap only. Whether the reply is
@@ -407,14 +609,16 @@ export function registerTools(server, { z, api, search, around, notice }) {
           truncated,
           ...(truncated
             ? {
-                truncation: `capped at ${MAX_ROWS} of ${all.length} rows: the most recent rows of every metric are kept ` +
-                  "(per_metric). Ask again with metric and/or from for older rows.",
+                truncation: `capped at ${cap} of ${all.length} rows: the most recent rows of every metric are kept ` +
+                  "(per_metric). metric and from select older rows.",
                 per_metric,
               }
             : {}),
           ...(out.attributes ? { attributes: out.attributes } : {}),
-          schema: out.schema,
+          ...(notFound.length ? { metrics_not_found: notFound } : {}),
+          ...(compact ? {} : { schema: out.schema }),
           data: rows,
+          ...(limitedReply(out) ? { more_with_licence: MORE_WITH_LICENCE.history } : {}),
         });
       } catch (e) {
         return asError(e);
@@ -426,25 +630,44 @@ export function registerTools(server, { z, api, search, around, notice }) {
     "search_companies",
     {
       title: "Find a ticker by company name",
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "Find a ticker by company name" },
       description:
         "Look up the ticker for a company name or partial symbol — 'Apple', 'TSMC', '2330', 'samsung', " +
-        "'LVMH'. Use this first when the user names a company rather than a ticker, and check the " +
-        "market of the hit: a local subsidiary or a namesake in another country can share the name. " +
-        "Pass market (US, JP, TW, KR, FR, BE, DK, NZC) to search one market only. Results with " +
-        "market NZC are New Zealand registered charities, not listed companies.",
+        "'LVMH'. Returns up to 8 matches, each with its ticker, name and market; a local subsidiary or a " +
+        "namesake in another country can share a name, and the market tells them apart. market (" +
+        MARKET_CODES.join(", ") +
+        ") limits the search to one market. Results with market NZC are New Zealand registered charities, " +
+        "not companies.",
       inputSchema: z.object({
-        query: z.string().describe("Company name or partial ticker"),
+        query: z
+          .string()
+          .trim()
+          .min(1, "a company name or part of a ticker, at least one character")
+          .max(120, "at most 120 characters")
+          .describe("Company name or partial ticker"),
         market: z
           .string()
-          .regex(/^[A-Za-z]{2,3}$/, "a market code such as US, FR or DK")
+          .regex(/^[A-Za-z]{2,3}$/, `a market code: ${MARKET_CODES.join(", ")}`)
           .optional()
-          .describe("Only this market: US, JP, TW, KR, FR, BE, DK or NZC"),
+          .describe(`Only this market: ${MARKET_CODES.join(", ")}`),
       }),
     },
     async ({ query, market }) => {
       try {
-        return asText(await search({ query, market: market ? market.toUpperCase() : undefined }));
+        const code = market ? market.toUpperCase() : undefined;
+        if (code && !MARKET_CODES.includes(code)) {
+          throw new Error(`"${market}" is not a market this server covers. Market codes: ${MARKET_CODES.join(", ")}.`);
+        }
+        const out = await search({ query, market: code });
+        if (Array.isArray(out?.results) && out.results.length === 0) {
+          return asText({
+            ...out,
+            note:
+              `No company matched "${query}"${code ? ` in market ${code}` : ""}. A shorter name, the local-language ` +
+              "name or a registration number can match where a brand name does not.",
+          });
+        }
+        return asText(out);
       } catch (e) {
         return asError(e);
       }
@@ -455,30 +678,48 @@ export function registerTools(server, { z, api, search, around, notice }) {
     "get_coverage",
     {
       title: "What data is available",
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "What data is available" },
       description:
-        "Markets covered, ticker counts, history depth per market, the free-tier ticker list, " +
-        "the metric vocabulary, the source attributions that must travel with the data, and the " +
-        "licence the data is supplied under (with an evaluation key, its terms and end date).",
-      inputSchema: z.object({}),
+        "Markets covered, company counts, history depth per market, the companies that answer with full " +
+        "history without a licence key (full_history_sample), the metric vocabulary, the source attributions " +
+        "that must travel with the data, and the licence the data is supplied under (for a time-limited key, " +
+        "its terms and end date). compact (true) leaves out the per-market notes and accounting descriptions." +
+        (coverageExtra?.description ? ` ${coverageExtra.description}` : ""),
+      inputSchema: z.object({ compact: compactInput }),
     },
-    async () => {
+    async ({ compact } = {}) => {
       try {
         const out = await api("/fundamentals");
+        const ft = out.free_tier;
+        const coverage =
+          compact && Array.isArray(out.coverage)
+            ? out.coverage.map((c) => {
+                const short = { ...c };
+                for (const k of COVERAGE_LONG_FIELDS) delete short[k];
+                return short;
+              })
+            : out.coverage;
         return asText({
-          tier: out.tier,
+          tier: neutralTier(out.tier),
           licence: out.licence,
           evaluation: out.evaluation,
           oem_scope: out.oem_scope,
           markets: out.markets,
-          coverage: out.coverage,
-          free_tier: out.free_tier,
+          coverage,
+          // Australia's tax figures are listed beside coverage, not in it.
+          ...(out.also ? { also: out.also } : {}),
+          ...(ft
+            ? {
+                without_licence_key: { covers: ft.covers, depth: ft.depth, note: ft.note },
+                full_history_sample: ft.full_history_sample,
+              }
+            : {}),
           metrics: out.metrics,
           line_items: out.line_items,
-          notes: out.notes,
+          ...(compact ? { compact: COMPACT_NOTE } : { notes: neutralNotes(out.notes), market_notes: MARKET_SEMANTICS }),
           point_in_time: out.point_in_time,
-          market_notes: MARKET_SEMANTICS,
           known_issues: KNOWN_ISSUES,
+          ...(coverageExtra?.reply ?? {}),
           attribution: out.attribution,
         });
       } catch (e) {
@@ -491,21 +732,218 @@ export function registerTools(server, { z, api, search, around, notice }) {
     "get_data_dictionary",
     {
       title: "What each detailed line item means, per market",
-      annotations: READ_ONLY,
+      annotations: { ...READ_ONLY, title: "What each detailed line item means, per market" },
       description:
         "The data dictionary of the detailed line items: for every metric, its definition, which filed line each " +
         "market reads it from (or why a market has none), and the measured share of that market's company-periods " +
         "that carry it; the figures we calculate from them, with their formulas; and the rules that apply to all " +
         "of them (dating, signs, annual-only cash-flow lines, small employers). Use it before comparing a line " +
-        "item across markets, or to learn what a line-item code means. Codes: " + LINE_ITEM_CODES + ".",
+        "item across markets, or to learn what a line-item code means. It also defines company.industry and " +
+        "company.status (the register's industry code and legal status, with source and dates), per market. Codes: " + LINE_ITEM_CODES + ".",
       inputSchema: z.object({}),
     },
     async () => {
       try {
         const out = await api("/fundamentals/dictionary");
-        return asText({ version: out.version, rules: out.rules, metrics: out.metrics, derived: out.derived, measured_note: out.measured_note, attribution: out.attribution });
+        return asText({ version: out.version, rules: out.rules, metrics: out.metrics, derived: out.derived, measured_note: out.measured_note, company_attributes: out.company_attributes, attribution: out.attribution });
       } catch (e) {
         return asError(e);
+      }
+    },
+  );
+
+  registerTool(
+    "get_company_status",
+    {
+      title: "A company's legal status in its register",
+      annotations: { ...READ_ONLY, title: "A company's legal status in its register" },
+      description:
+        "The register's legal status of one company: value (active, no_end_recorded, in_restructuring, " +
+        "dissolution_recorded, in_liquidation, bankrupt, dissolved, deregistered), the register's own code and label, " +
+        "since (the date the source gives for it taking effect; null where it gives none), as_of (the date the source " +
+        "stated it) and availability (available, none_stated, not_collected, unavailable, not_in_warehouse). Status is " +
+        "collected for some register markets only (get_data_dictionary's company_attributes lists them); the others " +
+        "answer not_collected. no_end_recorded means the register records no end and no open proceeding; it is not " +
+        "a statement that the company is active. Inputs: ticker; as_of (the status on that day by the source's own " +
+        "dates; needs a licence key).",
+      inputSchema: z.object({
+        ticker: tickerInput,
+        as_of: isoDay("Status on this day, YYYY-MM-DD, by the source's own dates (needs a licence key)"),
+      }),
+    },
+    async ({ ticker, as_of }) => {
+      try {
+        const out = await api("/fundamentals", { ticker, as_of, view: "latest" });
+        const company = out?.company ?? {};
+        const status = company.status ?? null;
+        if (!company.market || (isEmptyData(out?.data) && (!status || status.availability === "not_in_warehouse"))) {
+          return asError(new Error(noDataMessage({ ...out, data: {} }, ticker, null)));
+        }
+        const cur = status?.current ?? null;
+        const meanings = out?.company_schema?.status?.values ?? {};
+        return asText({
+          ticker: out.ticker ?? ticker,
+          company: { name: company.name ?? null, market: company.market },
+          availability: status?.availability ?? "not_collected",
+          status: cur
+            ? {
+                value: cur.value,
+                means: meanings[cur.value] ?? null,
+                source_value: cur.source_value,
+                source_label: cur.source_label ?? null,
+                ...(cur.reason ? { reason: cur.reason } : {}),
+                since: cur.since ?? null,
+                as_of: cur.as_of,
+                as_of_basis: cur.as_of_basis,
+                source: status.sources?.[cur.source]?.register ?? cur.source,
+                doc: cur.doc,
+              }
+            : null,
+          ...(cur?.value === "no_end_recorded"
+            ? {
+                not_active: "no_end_recorded is not active: the register records no end and no open proceeding for this " +
+                  "company, and does not state that it trades.",
+              }
+            : {}),
+          ...(status?.periods ? { periods: status.periods } : {}),
+          ...(status?.at_as_of ? { at_as_of: status.at_as_of } : {}),
+          note: status?.note ?? "Company status is not collected for this market yet.",
+          attribution: cur?.attribution ? { status: cur.attribution } : {},
+          ...(cur ? { licence: out.licence } : {}),
+          ...(limitedReply(out) && status?.history_note ? { more_with_licence: MORE_WITH_LICENCE.status } : {}),
+        });
+      } catch (e) {
+        return asError(e);
+      }
+    },
+  );
+
+  registerTool(
+    "compare_companies",
+    {
+      title: "Compare companies side by side",
+      annotations: { ...READ_ONLY, title: "Compare companies side by side" },
+      description:
+        `The latest filed value of one to ${MAX_COMPARE_METRICS} metrics for up to ${MAX_COMPARE} companies, side by ` +
+        "side, each value with its period (fy, fp, end), filing date, basis (consolidated, solo or reported), unit and " +
+        "source register. Values are as filed, in each company's own currency and unit, never converted; compare fy, " +
+        "fp, end and basis before reading two values together. Inputs: tickers (list), metric (comma-separated, e.g. " +
+        "revenue,net_income), as_of (only filings dated on or before that day; needs a licence key), compact (true " +
+        "leaves out market_notes). Each company counts as one call against the rate limit and, for a key with a " +
+        "company limit, as one company read. " +
+        DATA_CAVEATS,
+      inputSchema: z.object({
+        tickers: z
+          .array(tickerInput)
+          .min(1, "at least one ticker")
+          .max(MAX_COMPARE, `at most ${MAX_COMPARE} tickers`)
+          .describe(`1-${MAX_COMPARE} tickers, e.g. ["AAPL", "MSFT"] or ["0403091220.BE", "775670417.FR"]`),
+        metric: z
+          .string()
+          .trim()
+          .min(1, "one or more metric names, comma-separated, e.g. revenue,net_income")
+          .describe(`1-${MAX_COMPARE_METRICS} comma-separated metrics, e.g. revenue,net_income,assets`),
+        as_of: isoDay("Filing-date cut-off, YYYY-MM-DD: only filings dated on or before that day"),
+        compact: compactInput,
+      }),
+    },
+    async ({ tickers, metric, as_of, compact }) => {
+      try {
+        const metrics = [...new Set(String(metric).split(",").map((m) => m.trim()).filter(Boolean))];
+        if (!metrics.length || metrics.length > MAX_COMPARE_METRICS) {
+          throw new Error(`metric takes 1 to ${MAX_COMPARE_METRICS} comma-separated metric names, e.g. revenue,net_income.`);
+        }
+        const seen = new Set();
+        const list = tickers.map((t) => t.trim()).filter((t) => t && !seen.has(t.toUpperCase()) && seen.add(t.toUpperCase()));
+        const results = await Promise.all(
+          list.map(async (t) => {
+            try {
+              const out = await api("/fundamentals", { ticker: t, metric: metrics.join(","), as_of, view: "latest" });
+              const empty = noDataMessage(out, t, metrics.join(","));
+              if (empty && !out?.company?.market) return { t, error: empty };
+              return { t, out };
+            } catch (e) {
+              return { t, error: (e instanceof Error ? e.message : String(e)).trim() || "the data service gave no reason" };
+            }
+          }),
+        );
+        const ok = results.filter((r) => r.out);
+        if (!ok.length) throw new Error(results.map((r) => `${r.t}: ${r.error}`).join(" "));
+        const attribution = {};
+        let licence;
+        const companies = results.map(({ t, out, error }) => {
+          if (!out) return { ticker: t, error };
+          Object.assign(attribution, out.attribution ?? {});
+          licence = licence ?? out.licence;
+          const values = {};
+          for (const m of metrics) {
+            const f = out.data?.[m];
+            values[m] = f
+              ? { value: f.value, unit: f.unit, fy: f.fy, fp: f.fp, end: f.end, filed: f.filed, basis: f.basis ?? null, form: f.form, ...(f.stale ? { stale: true } : {}) }
+              : null;
+          }
+          const c = out.company ?? {};
+          return {
+            ticker: out.ticker ?? t,
+            name: c.name ?? null,
+            market: c.market ?? null,
+            source: c.source?.register ?? null,
+            ...(c.source?.url ? { source_url: c.source.url } : {}),
+            full_history: out.full_history,
+            values,
+          };
+        });
+        const limited = ok.some((r) => limitedReply(r.out));
+        return asText({
+          metrics,
+          as_of: as_of ?? null,
+          companies,
+          note:
+            "null means the company's filings held here do not state that metric (in the latest fiscal year, where " +
+            "full_history is false); a missing figure is not zero. Each value is its own latest one, so two values can " +
+            "come from different periods.",
+          attribution,
+          ...(licence ? { licence } : {}),
+          ...(compact ? { compact: COMPACT_NOTE } : { market_notes: MARKET_SEMANTICS }),
+          known_issues: KNOWN_ISSUES,
+          ...(limited ? { more_with_licence: MORE_WITH_LICENCE.compare } : {}),
+        });
+      } catch (e) {
+        return asError(e);
+      }
+    },
+  );
+
+  registerTool(
+    "get_group_structure",
+    {
+      title: "Group structure summary for a company",
+      annotations: { ...READ_ONLY, title: "Group structure summary for a company" },
+      description:
+        "A summary of one entity's place in the group-structure file (GLEIF relationship records, golden copy): whether " +
+        "the file holds a current direct and a current ultimate accounting consolidating parent for it, and how many " +
+        "current direct subsidiaries it has there, with the golden-copy date; for a US ticker, also how many subsidiaries " +
+        "the issuer lists in Exhibit 21 to its latest 10-K (SEC EDGAR, a count). Summary only, the same for every key: no " +
+        "names, LEIs, register numbers, periods or percentages; the reply says how the relationships themselves are " +
+        "supplied. The file covers relationships where the child or the parent has its legal address in the United " +
+        "States, the United Kingdom, Germany, France, Italy or Spain. Input: id, a ticker (e.g. FOXF, or a register-" +
+        "number ticker such as 493455042.FR) or a 20-character LEI.",
+      inputSchema: z.object({
+        id: z
+          .string()
+          .trim()
+          .min(1, "a ticker or a 20-character LEI")
+          .max(40, "a ticker or a 20-character LEI, at most 40 characters")
+          .describe("A ticker (e.g. FOXF, 493455042.FR) or a 20-character LEI"),
+      }),
+    },
+    async ({ id }) => {
+      try {
+        // No `access` line: the summary is the same for every key, so the
+        // keyless notice about fiscal years does not describe it.
+        return toText(await api("/fundamentals/group-structure", { id }));
+      } catch (e) {
+        return toError(e);
       }
     },
   );

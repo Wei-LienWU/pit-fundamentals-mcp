@@ -1,6 +1,6 @@
 {
   "name": "pit-fundamentals-mcp",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "mcpName": "io.github.Wei-LienWU/pit-fundamentals",
   "description": "MCP server for company fundamentals from official filings (US, Japan, Taiwan, Korea, France, Belgium, Denmark, Sweden, Estonia, Slovakia, Latvia, NZ charities, and Australian tax figures), each figure dated by its filing.",
   "type": "module",
@@ -28,12 +28,8 @@
     "financial-data"
   ],
   "license": "MIT",
-  "author": "WU Capital Limited <william@tradingagentapp.com>",
+  "author": "WU Capital Limited <tradingagentapp@gmail.com>",
   "homepage": "https://www.tradingagentapp.com/developers",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Wei-LienWU/pit-fundamentals-mcp.git"
-  },
   "engines": {
     "node": ">=20"
   },
@@ -43,6 +39,6 @@
   },
   "bugs": {
     "url": "https://www.tradingagentapp.com/developers",
-    "email": "william@tradingagentapp.com"
+    "email": "tradingagentapp@gmail.com"
   }
 }

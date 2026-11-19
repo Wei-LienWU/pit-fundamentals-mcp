@@ -3,7 +3,7 @@
 [![mcptry](https://mcptry.com/badge/io.github.Wei-LienWU/pit-fundamentals)](https://mcptry.com/servers/io.github.Wei-LienWU/pit-fundamentals)
 
 Company financials from official filings, as MCP tools, with **the filing
-date on every figure**. About 4.2 million entities in 13 markets, most of
+date on every figure**. About 4.26 million entities in 13 markets, most of
 them private companies: the company registers of France, Belgium, Denmark,
 Sweden, Estonia, Latvia and Slovakia, plus the United States (SEC EDGAR),
 Japan (FSA EDINET), Korea (FSS OpenDART), Taiwan (TWSE), New Zealand
@@ -34,7 +34,7 @@ day, so a backtest or a credit review sees what was on file at the time.
 | Remote server (Streamable HTTP) | `https://www.tradingagentapp.com/api/mcp` | nothing |
 | Local server (stdio, Node.js 20 or later) | `npx -y pit-fundamentals-mcp` | npm package [pit-fundamentals-mcp](https://www.npmjs.com/package/pit-fundamentals-mcp) |
 
-Both serve the same five read-only tools. Without a key, both answer on the
+Both serve the same eight read-only tools. Without a key, both answer on the
 demo key: every company at its most recent reported fiscal year, all
 fields, and about 60 named companies with full history as a worked sample.
 No sign-up needed.
@@ -138,8 +138,11 @@ All five work on the demo key:
 | `get_fundamentals_history` | reported figures with their period and filing date; capped at 250 rows, keeping the most recent rows of every metric |
 | `get_coverage` | markets, entity counts, history depth, metrics, attributions and licence |
 | `get_data_dictionary` | what each detailed line item means per market, and the share of company-periods that carry it |
+| `get_company_status` | the register's legal status of one company (active, no end recorded, in liquidation, bankrupt, dissolved, …) with the register's own code, the date it took effect where the source gives one, and the date the source stated it; `no_end_recorded` is not a statement that the company is active |
+| `compare_companies` | the latest filed value of one to five metrics for up to 10 companies side by side, each with its period, filing date, basis, unit and source register; never converted |
+| `get_group_structure` | a summary from the group-structure file (GLEIF relationship records): whether the entity has a current direct and ultimate accounting consolidating parent there, and how many current direct subsidiaries; by ticker or LEI. No names or identifiers: the relationships are supplied under an Order Form ([details](https://www.tradingagentapp.com/fundamentals/group-structure)) |
 
-All five are read-only. Dates (`as_of`, `from`) are written `YYYY-MM-DD`.
+All eight are read-only. Dates (`as_of`, `from`) are written `YYYY-MM-DD`.
 Every data reply carries the `attribution` and `licence` notices, the
 company's register entry (`company`), and `full_history` /
 `history_depth`, which say whether the reply is the company's whole record
