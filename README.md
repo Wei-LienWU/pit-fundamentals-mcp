@@ -1,6 +1,7 @@
 # pit-fundamentals-mcp
 
 [![mcptry](https://mcptry.com/badge/io.github.Wei-LienWU/pit-fundamentals)](https://mcptry.com/servers/io.github.Wei-LienWU/pit-fundamentals)
+[![Glama MCP server](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp/badge)](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp)
 
 Company financials from official filings, as MCP tools, with **the filing
 date on every figure**. About 4.26 million entities in 13 markets, most of
