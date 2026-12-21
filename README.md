@@ -4,13 +4,13 @@
 [![Glama MCP server](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp/badge)](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp)
 
 Company financials from official filings, as MCP tools, with **the filing
-date on every figure**. About 4.26 million entities in 13 markets, most of
+date on every figure**. About 4.3 million entities in 14 markets, most of
 them private companies: the company registers of France, Belgium, Denmark,
 Sweden, Estonia, Latvia and Slovakia, plus the United States (SEC EDGAR),
-Japan (FSA EDINET), Korea (FSS OpenDART), Taiwan (TWSE), New Zealand
-registered charities, and tax figures (total income, taxable income, tax
-payable; not accounts) for large Australian entities from the Australian
-Taxation Office.
+Japan (FSA EDINET), Korea (FSS OpenDART), Taiwan (Taiwan Stock Exchange),
+Uzbekistan (openinfo.uz), New Zealand registered charities, and tax figures
+(total income, taxable income, tax payable) for large Australian entities
+from the Australian Taxation Office.
 
 ```
 "What was Apple's revenue as of the start of 2022?"
@@ -24,7 +24,7 @@ day, so a backtest or a credit review sees what was on file at the time.
 > MIT licensed (see [LICENSE](LICENSE)). The data the server returns is
 > **not** covered by the MIT licence: it is supplied under the
 > [Trading Agent Data licences](https://www.tradingagentapp.com/licences)
-> and each source's terms. Data served on the demo key is supplied under the
+> and each source's terms. Data served without a key is supplied under the
 > [Trading Agent Data Free Licence](https://www.tradingagentapp.com/licences/free);
 > using it means you accept that licence. See [Data licence](#data-licence).
 
@@ -35,10 +35,11 @@ day, so a backtest or a credit review sees what was on file at the time.
 | Remote server (Streamable HTTP) | `https://www.tradingagentapp.com/api/mcp` | nothing |
 | Local server (stdio, Node.js 20 or later) | `npx -y pit-fundamentals-mcp` | npm package [pit-fundamentals-mcp](https://www.npmjs.com/package/pit-fundamentals-mcp) |
 
-Both serve the same eight read-only tools. Without a key, both answer on the
-demo key: every company at its most recent reported fiscal year, all
-fields, and about 60 named companies with full history as a worked sample.
-No sign-up needed.
+Both serve the same eight read-only tools. Without a key, the remote server
+answers every company at its most recent reported fiscal year, all fields,
+and about 60 named companies with full history as a worked sample. No
+sign-up needed. The local server without a key reads the sample companies;
+a free account key opens every company's latest fiscal year.
 
 ### Client config: remote server
 
@@ -76,7 +77,7 @@ claude mcp add --transport http pit-fundamentals https://www.tradingagentapp.com
 Claude.ai and ChatGPT: add a custom connector (Claude: Settings → Connectors
 → Add custom connector; ChatGPT: Settings → Apps → Advanced settings,
 developer mode) with the URL above. These screens take a URL only, so they
-answer on the demo key; to use your own key, use Claude Code, Cursor or the
+answer without a key; to use your own key, use Claude Code, Cursor or the
 local server.
 
 ### Client config: local server
@@ -97,7 +98,7 @@ the client:
 }
 ```
 
-Leave `TRADINGAGENT_API_KEY` empty (or leave it out) for the demo key, or
+Leave `TRADINGAGENT_API_KEY` empty (or leave it out) to read the sample companies, or
 paste your key (`ta_live_...`).
 
 Claude Code:
@@ -109,8 +110,8 @@ claude mcp add pit-fundamentals -e TRADINGAGENT_API_KEY=ta_live_... -- npx -y pi
 
 ## Keys
 
-- **Demo key**: used automatically when no key is set. Every company at its
-  most recent reported fiscal year.
+- **No key**: the remote server answers every company at its most recent
+  reported fiscal year; the local server reads the sample companies.
 - **Account key** (no payment details):
   <https://www.tradingagentapp.com/account/api-keys>. Every company's latest
   fiscal year.
@@ -122,7 +123,7 @@ claude mcp add pit-fundamentals -e TRADINGAGENT_API_KEY=ta_live_... -- npx -y pi
 
 ## Try these prompts
 
-All five work on the demo key:
+All five work on the remote server without a key:
 
 1. "Which markets do you cover, and how many companies in each?"
 2. "What was LEGO A/S's revenue in its latest annual report, and when was it filed?"
@@ -138,10 +139,10 @@ All five work on the demo key:
 | `get_latest_fundamentals` | most recent value of each metric (or only those named in `metric`), with its period (`fy`, `fp`), filing date and form, optionally as of a date |
 | `get_fundamentals_history` | reported figures with their period and filing date; capped at 250 rows, keeping the most recent rows of every metric |
 | `get_coverage` | markets, entity counts, history depth, metrics, attributions and licence |
-| `get_data_dictionary` | what each detailed line item means per market, and the share of company-periods that carry it |
-| `get_company_status` | the register's legal status of one company (active, no end recorded, in liquidation, bankrupt, dissolved, …) with the register's own code, the date it took effect where the source gives one, and the date the source stated it; `no_end_recorded` is not a statement that the company is active |
+| `get_data_dictionary` | what each detailed line item means per market |
+| `get_company_status` | the register's legal status of one company (active, no end recorded, in liquidation, bankrupt, dissolved, …), the date it took effect where the source gives one, and the date the source stated it; `no_end_recorded` is not a statement that the company is active |
 | `compare_companies` | the latest filed value of one to five metrics for up to 10 companies side by side, each with its period, filing date, basis, unit and source register; never converted |
-| `get_group_structure` | a summary from the group-structure file (GLEIF relationship records): whether the entity has a current direct and ultimate accounting consolidating parent there, and how many current direct subsidiaries; by ticker or LEI. No names or identifiers: the relationships are supplied under an Order Form ([details](https://www.tradingagentapp.com/fundamentals/group-structure)) |
+| `get_group_structure` | a summary of the entity's group structure: whether it has a current direct and ultimate parent on record, and how many current direct subsidiaries; by ticker or LEI. Named relationships are supplied under an Order Form ([details](https://www.tradingagentapp.com/fundamentals/group-structure)) |
 
 All eight are read-only. Dates (`as_of`, `from`) are written `YYYY-MM-DD`.
 Every data reply carries the `attribution` and `licence` notices, the
@@ -152,8 +153,8 @@ or its latest fiscal year only.
 Tickers look like `AAPL` (US), `E00414.JP` (Japan, the EDINET code),
 `2330.TW` (Taiwan), `005930.KS` (Korea), `775670417.FR` (France, the SIREN),
 `0403091220.BE` (Belgium, the KBO enterprise number), `35651594.DK`
-(Denmark, the CVR number) and `CC21860.NZC` (New Zealand registered
-charities).
+(Denmark, the CVR number), `200837914.UZ` (Uzbekistan) and `CC21860.NZC`
+(New Zealand registered charities).
 
 ## Data notes
 
@@ -161,15 +162,12 @@ charities).
   `fp` are the calendar year and quarter that contain the period end, not
   the company's own fiscal quarter.
 - Taiwan income-statement figures are single-quarter amounts; do not
-  difference adjacent quarters again. Taiwan filing dates are the statutory
-  reporting deadline, a proxy for the release date. Known issue, being
-  corrected: for some financial and foreign first-listed companies, and for
-  weekend deadlines, the date can be earlier than the real deadline.
-- Belgian figures are statutory solo accounts, not group consolidation.
+  difference adjacent quarters.
+- Belgian figures are statutory solo (company) accounts.
 - New Zealand figures are registered charities, not companies. A missing
   figure means not stated, never zero.
-- How each market dates a filing, and the known issues of each market, are
-  on the [methodology page](https://www.tradingagentapp.com/fundamentals/methodology).
+- How each market dates a filing is on the
+  [methodology page](https://www.tradingagentapp.com/fundamentals/methodology).
 - Factual historical data only. Not investment advice, not a recommendation.
 
 ## Data licence
@@ -182,13 +180,14 @@ each response are a condition of the grant for Taiwan, Japan, France and New
 Zealand, among others: keep them with the data.
 
 Sources: US SEC EDGAR · Financial Services Agency, EDINET (Japan) · Korea
-FSS OpenDART · Taiwan Stock Exchange (TWSE OpenAPI and MOPS XBRL archive) ·
+FSS OpenDART · Taiwan Stock Exchange (MOPS) ·
 INPI, Registre national des entreprises (France) · National Bank of
 Belgium, Central Balance Sheet Office · Danish Business Authority · Swedish
 Companies Registration Office (Bolagsverket) · Estonian e-Business Register
 · Slovak Register of Financial Statements (RÚZ) · Latvian Register of
-Enterprises · Charities Services, Department of Internal Affairs (New
-Zealand).
+Enterprises · Unified Corporate Information Portal openinfo.uz, National
+Agency for Prospective Projects (Uzbekistan) · Charities Services,
+Department of Internal Affairs (New Zealand) · Australian Taxation Office.
 
 Full documentation: <https://www.tradingagentapp.com/developers#mcp>
 
