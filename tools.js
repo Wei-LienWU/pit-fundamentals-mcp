@@ -24,138 +24,88 @@
  *  again (as Taiwan's own cumulative filings would need) understates every
  *  quarter after Q1. */
 export const MARKET_SEMANTICS =
-  "Suffixes are not all listed equities, and not all figures mean what the " +
-  "column name suggests. .TW income-statement values are SINGLE-QUARTER " +
-  "(three-month) amounts: Taiwan files cumulative year-to-date totals and " +
-  "they are converted before they are served, so differencing adjacent " +
-  "quarters again gives wrong figures. A .TW row with fp FY is the full-year total, not a " +
-  "quarter. .TW current quarters come from the TWSE OpenAPI (Open " +
-  "Government Data License v1.0, attribution required); history from 2013 " +
-  "comes from the TWSE MOPS XBRL archive, which is NOT open data: both " +
-  "attribution notices apply, and Taiwan figures are not open data. US figures " +
-  "(SEC EDGAR) are public information; a US `form` ending /scale-differs-later " +
-  "marks a figure that a later 10-K or 10-Q of the company gives for the same period " +
-  "about 1,000 or 1,000,000 times larger or smaller (served as filed; the flag " +
-  "does not say which filing is wrong, and ratios from it carry it too). " +
-  ".TW filing dates are the statutory " +
-  "reporting deadline, a proxy, not the actual release date; for some " +
-  "financial and foreign first-listed companies and for weekend deadlines " +
-  "it can be earlier than the real deadline (known issue, being corrected). " +
-  ".BE is Belgian STATUTORY SOLO accounts, never group consolidation. " +
-  ".NZC is New Zealand REGISTERED CHARITIES (Charities Register annual " +
-  "returns), not companies; their `filed` is the New Zealand date of the " +
-  "register's record date when we first stored the return, and a return " +
-  "amended later stays as stored. Their assets, liabilities and equity are " +
-  "given only where the three balance, about 47% of returns; a missing " +
-  "figure means not stated, never zero. .FR is INPI's register of keyed-in " +
-  "annual accounts: `filed` is dateDepot, the register's own deposit date, " +
-  "and balance sheets are included. Filing dates run from 2017 (about 700 of " +
-  "6.2 million filings are dated earlier, the first in December 2012); accounts " +
-  "for older fiscal years may carry a 2017 or later date. Turnover is lawfully absent from " +
-  "roughly 36% of French deposits (confidentiality declarations); it is " +
-  "PRESENT on 64.0% of company-periods, and the API's " +
-  "/api/v1/fundamentals/quality endpoint reports the measured share of " +
-  "every metric in every market. The " +
-  "reporting model rides in `form` (K consolidated, C complet, S simplifie); " +
-  "consolidated and own accounts are separate deposits with their own " +
-  "dates, so both can appear for one SIREN and period. .DK `filed` is the " +
-  "Copenhagen calendar date of the register's publication, a date only " +
-  "before 11 April 2015; Danish history starts in June 2012. " +
-  ".DK figures are the reporting entity's own accounts: for a Danish-GAAP " +
-  "parent that also publishes group accounts, usually its own figures, not " +
-  "the group's; for an IFRS filer (form annual/ifrs), the consolidated group's. " +
-  ".DK turnover is present on only 10.6% of company-periods " +
-  "(Belgium is lower still at 8.1%) because " +
-  "Danish reporting class B may publish gross profit instead — that absence " +
-  "is lawful disclosure, not missing data, and gross profit is never a " +
-  "substitute for it. A .DK `form` is annual (Danish GAAP) or annual/ifrs, " +
-  "with the period's length appended when a year is not 11-13 months " +
-  "(annual/15m for a long first year); /liquidation marks accounts " +
-  "drawn up in liquidation and /correction a period the register holds only as " +
-  "a corrected report; /same-as-adjacent, always last, marks both of two " +
-  "adjacent annual periods whose figures are identical (the filer may have " +
-  "repeated another year's figures; they are served as filed, and the flag does " +
-  "not say which period, if either, is wrong); interim reports are excluded. " +
-  // Estonia, Sweden, Slovakia and Latvia: served by the API only once live
-  // there; the notes below are harmless before then, because no .EE, .SE,
-  // .SK or .LV ticker answers.
-  ".EE is the Estonian e-Business Register (companies, associations and " +
-  "foundations that file an annual report; CC BY 4.0): `filed` is the date " +
-  "the register records the report as submitted, an Estonian calendar " +
-  "date; figures are the company's own (basis solo) and, where the " +
-  "register's key-figure file has them, a consolidated report's group " +
-  "figures ride beside them with basis consolidated (form …/consolidated); " +
-  "about 1,900 reports, many of them consolidated and among them those of " +
-  "banks and listed groups, are not included, because the register, not " +
-  "the filer, enters their key figures manually after the report is " +
-  "submitted, so the submission date does not date those figures, and some " +
-  "companies have no figures here at all (known issue); form annual/pdf " +
-  "marks a turnover, assets or employee-count figure taken only from the " +
-  "separate boxes the filer keys in (the register's PDF key figures), not " +
-  "from the report's statements; a report filed only as a PDF carries just " +
-  "those figures; " +
-  "employees is in full-time equivalents (unit FTE). .SE is Bolagsverket's " +
-  "digitally submitted annual reports from 2020: `filed` is the Sunday " +
-  "ending the week (Monday to Sunday) in which the bulk file places the " +
-  "report, a proxy for its " +
-  "registration date: expected not to be earlier than registration and up " +
-  "to six days later, not yet compared report by report with the " +
-  "registration date (known issue); liabilities exclude untaxed reserves " +
-  "(untaxed_reserves). For .EE and .SE the response's `attributes` gives " +
-  "the industry code with its source and date, and for .EE the " +
-  "shareholders that are legal persons; natural persons and sole " +
-  "proprietors are never included, so that list is never the full " +
-  "ownership. With as_of, an attribute known only as of a later date is " +
-  "left out and named in attributes.withheld_after_as_of. " +
-  "`company.activity_code` is the company's industry code where we hold one " +
-  "(.FR APE/NAF, .SE SNI, .EE EMTAK, .SK SK NACE), else null. With as_of it " +
-  "is given only where its date is known to be on or before that day (.SE, " +
-  ".EE); .FR and .SK codes and every company.address have no known date and " +
-  "are null. It describes the legal entity, not its group: " +
-  "a French group's parent can carry the head-office code 7010Z, which says " +
-  "the company is a head office, not what the group sells. " +
-  "`company.industry` (where published) is the register's industry code in its own scheme and " +
-  "version with its source, date and notice; `company.status` (where published) is the register's " +
-  "status: value active, no_end_recorded (no end recorded; not proof of activity), in_restructuring, " +
-  "dissolution_recorded (dissolved, may still be in liquidation), in_liquidation, bankrupt, dissolved (ceased) or deregistered, with the register's own code, the source's own " +
-  "date it took effect (since, null if the source gives none) and the date the source stated it (as_of). " +
-  "Never present no_end_recorded as active. " +
-  ".SK is the Slovak Register účtovných závierok (RÚZ, CC0): structured " +
-  "statements of companies and other legal persons from financial year " +
-  "2019; `filed` is the later of the statement's filing date and the last " +
-  "day the register changed the report holding the figures, so never " +
-  "before the filing date and usually a day or so after it; micro entities " +
-  "(form annual/micro) report revenue as sales of goods plus own products " +
-  "and services; IFRS statements filed only as PDF, among them many of the " +
-  "largest companies, are not included, nor are banks', insurers', funds' " +
-  "and public bodies' statements or single-entry statements. .LV is the " +
-  "Latvian Register of " +
-  "Enterprises' annual-report data (CC0), financial periods ending 2020 or " +
-  "later: the files state no filing date, so `filed` is the Riga calendar " +
-  "date the register's data record of the report was created, a proxy read " +
-  "as UTC (the register's own files indicate Riga local time, so it can be " +
-  "one day later than the record's creation, never earlier), which can be later than the filing, by an amount the files do " +
-  "not show, and as far as we know never earlier; the files do not show " +
-  "changes, so a report changed before we first collected it is held in " +
-  "its changed version; " +
-  "associations and foundations are not included. Natural persons who are " +
-  "entrepreneurs are never included for either. " +
-  ".AU is Australia (ticker = ABN + .AU): official income figures for large " +
-  "corporate tax entities from the Australian Taxation Office's Corporate Tax " +
-  "Transparency reports (CC BY 3.0 AU), only tax_total_income, " +
-  "tax_taxable_income and tax_payable. These are tax return figures, not " +
-  "accounts: total income is not revenue and there is no balance sheet. " +
-  "`filed` is the date the ATO's file for that income year was public, not a " +
-  "filing date; a blank taxable income or tax payable is not zero. The API's " +
-  "index lists Australia under `also`, beside `coverage`. " +
-  "Period labels: fp is FY for an annual row; for a quarterly row (US, " +
-  "Taiwan) fy and fp are the CALENDAR year and quarter that contain the " +
-  "period end, not the company's own fiscal quarter: Apple's quarter ending " +
-  "2025-12-27 is 2025 Q4, which Apple calls Q1 of fiscal 2026, so the period end, not " +
-  "the label, identifies the company's own quarter. A latest-view fact with a " +
-  "quarterly fp is ONE quarter's figure, not a full year. " +
-  "Licence: the source licences require the `attribution` notices and the " +
-  "`licence` notice of the response to accompany the figures wherever they are reproduced.";
+  "Suffixes are not all listed equities, and not all figures mean what the column name suggests. .TW " +
+  "income-statement values are SINGLE-QUARTER (three-month) amounts: Taiwan files cumulative year-to-date totals " +
+  "and the values served are already single quarters, so differencing adjacent quarters again gives wrong " +
+  "figures. A .TW row with fp FY is the full-year total, not a quarter. .TW current quarters come from the TWSE " +
+  "OpenAPI (Open Government Data License v1.0, attribution required); history from 2013 comes from the TWSE's " +
+  "MOPS filings, which are NOT open data: both attribution notices apply, and Taiwan figures are not open data. " +
+  "US figures (SEC EDGAR) are public information; a US `form` ending /scale-differs-later marks a figure that a " +
+  "later 10-K or 10-Q of the company gives for the same period about 1,000 or 1,000,000 times larger or smaller " +
+  "(served as filed; the flag does not say which filing is wrong, and ratios from it carry it too). .TW filing " +
+  "dates are the statutory deadline of the company's report, a proxy, not the actual release date: usually on or " +
+  "after it, but a company that files late publishes after this date. .BE is Belgian STATUTORY SOLO accounts, never group " +
+  "consolidation. .NZC is New Zealand REGISTERED CHARITIES (Charities Register annual returns), not companies; " +
+  "their `filed` is the New Zealand date of the register's record date when we first stored the return, and a " +
+  "return amended later stays as stored. Their assets, liabilities and equity are given only where the three " +
+  "balance; a missing figure means not stated, never zero. .FR is INPI's register of annual accounts: `filed` is " +
+  "the register's own deposit date, and balance sheets are included. Filing dates run from 2017 (a few filings " +
+  "are dated earlier); accounts for older fiscal years may carry a 2017 or later date. Turnover is lawfully " +
+  "absent where a French filer declares its income statement confidential; it is never imputed. The reporting " +
+  "model rides in `form` (K consolidated, C complet, S simplifie); consolidated and own accounts are separate " +
+  "deposits with their own dates, so both can appear for one SIREN and period. .DK `filed` is the Copenhagen " +
+  "calendar date of the register's publication; Danish history starts in June 2012. .DK figures are the reporting " +
+  "entity's own accounts: for a Danish-GAAP parent that also publishes group accounts, usually its own figures, " +
+  "not the group's; for an IFRS filer (form annual/ifrs), the consolidated group's. .DK and .BE turnover is " +
+  "absent for most company-periods, because small filers there may lawfully publish gross profit instead: that " +
+  "absence is lawful disclosure, not missing data, and gross profit is never a substitute for it. A .DK `form` is " +
+  "annual (Danish GAAP) or annual/ifrs, with the period's length appended when a year is not 11-13 months " +
+  "(annual/15m for a long first year); /liquidation marks accounts drawn up in liquidation and /correction a " +
+  "period the register holds only as a corrected report; /same-as-adjacent, always last, marks both of two " +
+  "adjacent annual periods whose figures are identical (the filer may have repeated another year's figures; they " +
+  "are served as filed, and the flag does not say which period, if either, is wrong); interim reports are " +
+  "excluded. .EE is the Estonian e-Business Register (companies, associations and foundations that file an annual " +
+  "report; CC BY 4.0): `filed` is the date the register records the report as submitted, an Estonian calendar " +
+  "date; figures are the company's own (basis solo) and, where the register has them, a consolidated report's " +
+  "group figures ride beside them with basis consolidated (form …/consolidated); some reports, many of them " +
+  "consolidated and among them those of banks and listed groups, are not included, because the register, not the " +
+  "filer, enters their key figures manually after the report is submitted, so the submission date does not date " +
+  "those figures, and some companies have no figures here at all (known issue); form annual/pdf marks a turnover, " +
+  "assets or employee-count figure taken only from the separate boxes the filer keys in (the register's PDF key " +
+  "figures), not from the report's statements; a report filed only as a PDF carries just those figures; employees " +
+  "is in full-time equivalents (unit FTE). .SE is Bolagsverket's digitally submitted annual reports from 2020: " +
+  "`filed` is a proxy for the registration date, the Sunday ending the week in which the register records the " +
+  "report, so not earlier than registration and up to six days later (known issue); liabilities exclude untaxed " +
+  "reserves (untaxed_reserves). For .EE and .SE the response's `attributes` gives the industry code with its " +
+  "source and date, and for .EE the shareholders that are legal persons; natural persons and sole proprietors are " +
+  "never included, so that list is never the full ownership. With as_of, an attribute known only as of a later " +
+  "date is left out and named in attributes.withheld_after_as_of. `company.activity_code` is the company's " +
+  "industry code where we hold one (.FR APE/NAF, .SE SNI, .EE EMTAK, .SK SK NACE), else null. With as_of it is " +
+  "given only where its date is known to be on or before that day (.SE, .EE); .FR and .SK codes and every " +
+  "company.address have no known date and are null. It describes the legal entity, not its group: a group's " +
+  "parent can carry a head-office code, which says the company is a head office, not what the group sells. " +
+  "`company.industry` (where published) is the register's industry code in its own scheme and version with its " +
+  "source, date and notice; `company.status` (where published) is the register's status: value active, " +
+  "no_end_recorded (no end recorded; not proof of activity), in_restructuring, dissolution_recorded (dissolved, " +
+  "may still be in liquidation), in_liquidation, bankrupt, dissolved (ceased) or deregistered, with the " +
+  "register's own code, the source's own date it took effect (since, null if the source gives none) and the date " +
+  "the source stated it (as_of). Never present no_end_recorded as active. " +
+  ".SK is the Slovak Register účtovných závierok (RÚZ, CC0): structured statements of companies and other legal " +
+  "persons from financial year 2019; `filed` is a proxy on or after the statement's filing date, usually a day or " +
+  "so after it; micro entities (form annual/micro) report revenue as sales of goods plus own products and " +
+  "services; IFRS statements filed only as PDF, among them many of the largest companies, are not included, nor " +
+  "are banks', insurers', funds' and public bodies' statements or single-entry statements. .LV is the Latvian " +
+  "Register of Enterprises' annual-report data (CC0), financial periods ending 2020 or later: the register states " +
+  "no filing date, so `filed` is a proxy, the date the register's record of the report was made, which can be " +
+  "later than the filing, by an amount the register does not show, and as far as we know never earlier; a report " +
+  "changed before we first collected it is held in its changed version; associations and foundations are not " +
+  "included. Natural persons who are entrepreneurs are never included for either. " +
+  ".UZ is Uzbekistan's Unified Corporate Information Portal, openinfo.uz (ticker = the nine-digit tax number + " +
+  ".UZ): annual reports of joint-stock companies, banks and insurers under the national accounting standards, in " +
+  "soum, financial years from 2015; IFRS reports are not included; `filed` is the latest date the portal shows " +
+  "for the report (its publication, approval or last change); zeros are left out, so a missing figure can mean " +
+  "zero or not reported; form annual/bank has no revenue line. .AU is Australia (ticker = ABN + .AU): official " +
+  "income figures for large corporate tax entities from the Australian Taxation Office's Corporate Tax " +
+  "Transparency reports (CC BY 3.0 AU), only tax_total_income, tax_taxable_income and tax_payable. These are tax " +
+  "return figures, not accounts: total income is not revenue and there is no balance sheet. `filed` is the date " +
+  "the ATO's file for that income year was public, not a filing date; a blank taxable income or tax payable is " +
+  "not zero. The API's index lists Australia under `also`, beside `coverage`. Period labels: fp is FY for an " +
+  "annual row; for a quarterly row (US, Taiwan) fy and fp are the CALENDAR year and quarter that contain the " +
+  "period end, not the company's own fiscal quarter: Apple's quarter ending 2025-12-27 is 2025 Q4, which Apple " +
+  "calls Q1 of fiscal 2026, so the period end, not the label, identifies the company's own quarter. A latest-view " +
+  "fact with a quarterly fp is ONE quarter's figure, not a full year. Licence: the source licences require the " +
+  "`attribution` notices and the `licence` notice of the response to accompany the figures wherever they are " +
+  "reproduced.";
 
 /** The disclosed known issues that change what a figure means, in the
  *  tool descriptions and in every data reply (`known_issues`), so an
@@ -209,7 +159,7 @@ export const LINE_ITEM_CODES =
  *        current_ratio, ebitda calculated,
  *        form derived, one filing            rules[5]; derived[]
  *      Taiwan: no D&A, so no ebitda          rules[3]; derived ebitda
- *      no measured share = not loaded yet    measured_note
+ *      no served_in = not loaded yet         served_note
  *      missing is not zero, except EE
  *        noncurrent_assets and LV zeros      about
  *      small employers (BE, EE, SE, SK, LV)  rules[6] (Small employers)
@@ -241,9 +191,9 @@ const DATA_CAVEATS =
  *  third-party system at call time. */
 export const READ_ONLY = Object.freeze({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
 
-/** The market codes the tools accept: 13 markets, NZC being New Zealand's
+/** The market codes the tools accept: 14 markets, NZC being New Zealand's
  *  Charities Register. */
-export const MARKET_CODES = ["US", "JP", "TW", "KR", "FR", "BE", "DK", "EE", "SE", "SK", "LV", "AU", "NZC"];
+export const MARKET_CODES = ["US", "JP", "TW", "KR", "FR", "BE", "DK", "EE", "SE", "SK", "LV", "UZ", "AU", "NZC"];
 
 /** REST replies address a developer choosing a plan (links to plans and
  *  evaluation keys). An assistant answering a question about a company has no
@@ -325,10 +275,7 @@ function neutralNotes(notes) {
   for (const [k, v] of Object.entries(notes)) {
     out[k] =
       typeof v === "string"
-        ? v.replace(
-            /,? and a reason to check (\/api\/v1\/fundamentals\/quality) before buying if your use needs revenue/,
-            "; $1 gives the measured share of every metric",
-          )
+        ? v.replace(/,? and a reason to check \/api\/v1\/fundamentals\/quality before buying if your use needs revenue/, "")
         : v;
   }
   return out;
@@ -420,9 +367,10 @@ const envelope = (out, compact = false) => ({
   known_issues: KNOWN_ISSUES,
 });
 
-/** The per-market fields get_coverage's compact reply leaves out: long
- *  prose and loading details, not the counts or measured shares. */
-const COVERAGE_LONG_FIELDS = ["accounting_basis", "fill_rates_note", "last_increment", "manifest_patched_at", "layout", "shard_len", "shards"];
+/** The per-market coverage fields a reply carries, by name: counts and
+ *  dates. Anything else a market's record holds (load records, measured
+ *  shares) is left out, whatever the API sends. */
+export const COVERAGE_FIELDS = ["market", "tickers", "rows", "filed_from", "filed_to", "periods", "updated_at"];
 
 const COMPACT_NOTE =
   "compact reply: market_notes and schema (the per-market caveats and field definitions) are left out; a reply " +
@@ -683,7 +631,7 @@ export function registerTools(server, { z, api, search, around, notice, coverage
         "Markets covered, company counts, history depth per market, the companies that answer with full " +
         "history without a licence key (full_history_sample), the metric vocabulary, the source attributions " +
         "that must travel with the data, and the licence the data is supplied under (for a time-limited key, " +
-        "its terms and end date). compact (true) leaves out the per-market notes and accounting descriptions." +
+        "its terms and end date). compact (true) leaves out the per-market notes." +
         (coverageExtra?.description ? ` ${coverageExtra.description}` : ""),
       inputSchema: z.object({ compact: compactInput }),
     },
@@ -691,14 +639,9 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       try {
         const out = await api("/fundamentals");
         const ft = out.free_tier;
-        const coverage =
-          compact && Array.isArray(out.coverage)
-            ? out.coverage.map((c) => {
-                const short = { ...c };
-                for (const k of COVERAGE_LONG_FIELDS) delete short[k];
-                return short;
-              })
-            : out.coverage;
+        const coverage = Array.isArray(out.coverage)
+          ? out.coverage.map((c) => Object.fromEntries(COVERAGE_FIELDS.filter((k) => c && k in c).map((k) => [k, c[k]])))
+          : out.coverage;
         return asText({
           tier: neutralTier(out.tier),
           licence: out.licence,
@@ -734,9 +677,9 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "What each detailed line item means, per market",
       annotations: { ...READ_ONLY, title: "What each detailed line item means, per market" },
       description:
-        "The data dictionary of the detailed line items: for every metric, its definition, which filed line each " +
-        "market reads it from (or why a market has none), and the measured share of that market's company-periods " +
-        "that carry it; the figures we calculate from them, with their formulas; and the rules that apply to all " +
+        "The data dictionary of the detailed line items: for every metric, its definition, per market whether it is " +
+        "read and what the local line includes (or why a market has none), and the markets whose data carries it; the " +
+        "figures we calculate from them, with their formulas; and the rules that apply to all " +
         "of them (dating, signs, annual-only cash-flow lines, small employers). Use it before comparing a line " +
         "item across markets, or to learn what a line-item code means. It also defines company.industry and " +
         "company.status (the register's industry code and legal status, with source and dates), per market. Codes: " + LINE_ITEM_CODES + ".",
@@ -745,7 +688,10 @@ export function registerTools(server, { z, api, search, around, notice, coverage
     async () => {
       try {
         const out = await api("/fundamentals/dictionary");
-        return asText({ version: out.version, rules: out.rules, metrics: out.metrics, derived: out.derived, measured_note: out.measured_note, company_attributes: out.company_attributes, attribution: out.attribution });
+        // Everything the API's dictionary reply holds for this key but its type tag.
+        const dictionary = { ...(out ?? {}) };
+        delete dictionary.object;
+        return asText(dictionary);
       } catch (e) {
         return asError(e);
       }
@@ -796,7 +742,6 @@ export function registerTools(server, { z, api, search, around, notice, coverage
                 as_of: cur.as_of,
                 as_of_basis: cur.as_of_basis,
                 source: status.sources?.[cur.source]?.register ?? cur.source,
-                doc: cur.doc,
               }
             : null,
           ...(cur?.value === "no_end_recorded"
