@@ -28,7 +28,7 @@
     "transfer pricing",
     "backtesting"
   ],
-  "icon": "./icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://www.tradingagentapp.com/developers#mcp",
   "supportUrl": "https://www.tradingagentapp.com/contact",
   "privacyPolicyUrl": "https://www.tradingagentapp.com/privacy",
