@@ -7,6 +7,9 @@
   "bin": {
     "pit-fundamentals-mcp": "index.js"
   },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
   "files": [
     "index.js",
     "tools.js",
