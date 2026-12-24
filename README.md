@@ -3,8 +3,8 @@
 [![mcptry](https://mcptry.com/badge/io.github.Wei-LienWU/pit-fundamentals)](https://mcptry.com/servers/io.github.Wei-LienWU/pit-fundamentals)
 [![Glama MCP server](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp/badge)](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp)
 
-Company financial statements for Claude, ChatGPT, Gemini CLI, Cursor and any
-other MCP client: revenue, profit, balance sheet and cash flow figures from
+Company financial statements for Claude, ChatGPT, GitHub Copilot, Gemini CLI,
+Cursor and any other MCP client: revenue, profit, balance sheet and cash flow figures from
 annual accounts and SEC filings, with **the filing date on every figure**.
 For KYB and supplier checks, equity research, competitor comparison,
 transfer pricing comparables and point-in-time backtests.
@@ -40,6 +40,8 @@ day, so a backtest or a credit review sees what was on file at the time.
 | Claude (web, desktop, mobile) | add **Trading Agent Data** from the connectors directory |
 | ChatGPT | add the **Trading Agent Data** app |
 | Claude Code | `/plugin install trading-agent-data --marketplace Wei-LienWU/pit-fundamentals-mcp` adds the server and four skills: company financials, supplier check, compare companies, point in time |
+| VS Code with GitHub Copilot | [install link](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522trading-agent-data%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fwww.tradingagentapp.com%252Fapi%252Fmcp%2522%257D), which opens VS Code's own page for reviewing the server first; or Command Palette → **MCP: Add Server** → HTTP, with the remote server's URL |
+| GitHub Copilot CLI | `copilot mcp add --transport http trading-agent-data https://www.tradingagentapp.com/api/mcp` |
 | Gemini CLI | `gemini extensions install https://github.com/Wei-LienWU/pit-fundamentals-mcp` |
 | Cursor and other clients | the remote server's URL, or the local server, as below |
 
@@ -206,9 +208,14 @@ Department of Internal Affairs (New Zealand) · Australian Taxation Office.
 
 Full documentation: <https://www.tradingagentapp.com/developers#mcp>
 
-## Questions
+## Privacy and support
 
-Email william@tradingagentapp.com. Issues are disabled on this repository.
+A tool call sends the server the inputs of that call (company name or ticker,
+metric names, dates), not your conversation. What the server keeps, and for how
+long, is in section 5e of the
+[privacy policy](https://www.tradingagentapp.com/privacy#ai-assistants).
+
+Questions: contact@tradingagentapp.com. Issues are disabled on this repository.
 
 ---
 

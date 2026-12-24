@@ -18,7 +18,7 @@ Use the tools of the Trading Agent Data connector.
 
 For every value, look at `fy`, `fp`, `end`, `basis` and `unit`:
 
-- **Quarter or year**: `compare_companies` gives each company's latest filed value, which can be a quarter (`fp` Q1 to Q4) for one and a full year (`fp` FY) for another. Do not compare the two: get the full-year row from `get_fundamentals_history` and use that.
+- **Quarter or year**: `compare_companies` gives each company's latest filed value, which can be a quarter (`fp` Q1 to Q4) for one and a full year (`fp` FY) for another. Do not compare the two (the reply then carries `period_warning`): get the full-year row from `get_fundamentals_history` and use that.
 - **Period**: fiscal years end in different months. Say so when two companies' years differ by more than a quarter.
 - **Basis**: group (consolidated) and own (solo) accounts do not compare. Belgian figures are always the company's own accounts.
 - **Currency**: values stay in each company's own currency. Do not convert unless the user asks; then name the rate, its date and its source.
