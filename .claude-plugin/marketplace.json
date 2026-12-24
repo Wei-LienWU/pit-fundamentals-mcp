@@ -1,0 +1,15 @@
+{
+  "name": "wu-capital",
+  "description": "Plugins from WU Capital Limited: company financials from annual accounts, registers and SEC filings",
+  "owner": {
+    "name": "WU Capital Limited",
+    "email": "contact@tradingagentapp.com"
+  },
+  "plugins": [
+    {
+      "name": "trading-agent-data",
+      "source": "./plugins/trading-agent-data",
+      "description": "Company financials from annual accounts, registers and SEC filings: private and listed companies in 14 markets, each figure with its filing date."
+    }
+  ]
+}

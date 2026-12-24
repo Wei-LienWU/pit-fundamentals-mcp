@@ -1,0 +1,36 @@
+{
+  "name": "trading-agent-data",
+  "displayName": "Trading Agent Data",
+  "version": "1.0.0",
+  "description": "Company financials from annual accounts, registers and SEC filings: private and listed companies in 14 markets, each figure with its filing date. Skills for company look-ups, KYB and supplier checks, competitor comparison and point-in-time questions.",
+  "author": {
+    "name": "WU Capital Limited",
+    "email": "contact@tradingagentapp.com",
+    "url": "https://www.tradingagentapp.com"
+  },
+  "homepage": "https://www.tradingagentapp.com/ai-agents",
+  "repository": "https://github.com/Wei-LienWU/pit-fundamentals-mcp",
+  "license": "MIT",
+  "keywords": [
+    "company financials",
+    "financial statements",
+    "annual accounts",
+    "annual reports",
+    "balance sheet",
+    "SEC filings",
+    "company registry",
+    "private companies",
+    "KYB",
+    "supplier check",
+    "due diligence",
+    "equity research",
+    "competitor analysis",
+    "transfer pricing",
+    "backtesting"
+  ],
+  "icon": "./icon.png",
+  "documentationUrl": "https://www.tradingagentapp.com/developers#mcp",
+  "supportUrl": "https://www.tradingagentapp.com/contact",
+  "privacyPolicyUrl": "https://www.tradingagentapp.com/privacy",
+  "termsOfServiceUrl": "https://www.tradingagentapp.com/terms"
+}

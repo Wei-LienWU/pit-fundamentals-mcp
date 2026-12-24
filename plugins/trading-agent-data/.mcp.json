@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "trading-agent-data": {
+      "type": "http",
+      "url": "https://www.tradingagentapp.com/api/mcp"
+    }
+  }
+}

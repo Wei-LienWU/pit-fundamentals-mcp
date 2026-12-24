@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "pit-fundamentals": {
+      "type": "http",
       "url": "https://www.tradingagentapp.com/api/mcp"
     }
   }

@@ -1,0 +1,11 @@
+{
+  "name": "trading-agent-data",
+  "version": "1.0.0",
+  "description": "Company financials from annual accounts, registers and SEC filings: private and listed companies in 14 markets, each figure with its filing date.",
+  "mcpServers": {
+    "trading-agent-data": {
+      "httpUrl": "https://www.tradingagentapp.com/api/mcp"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}

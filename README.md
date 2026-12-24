@@ -1,11 +1,16 @@
-# pit-fundamentals-mcp
+# Trading Agent Data: MCP server for company financials
 
 [![mcptry](https://mcptry.com/badge/io.github.Wei-LienWU/pit-fundamentals)](https://mcptry.com/servers/io.github.Wei-LienWU/pit-fundamentals)
 [![Glama MCP server](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp/badge)](https://glama.ai/mcp/servers/Wei-LienWU/pit-fundamentals-mcp)
 
-Company financials from official filings, as MCP tools, with **the filing
-date on every figure**. About 4.3 million entities in 14 markets, most of
-them private companies: the company registers of France, Belgium, Denmark,
+Company financial statements for Claude, ChatGPT, Gemini CLI, Cursor and any
+other MCP client: revenue, profit, balance sheet and cash flow figures from
+annual accounts and SEC filings, with **the filing date on every figure**.
+For KYB and supplier checks, equity research, competitor comparison,
+transfer pricing comparables and point-in-time backtests.
+
+About 4.3 million entities in 14 markets, most of them private companies:
+the company registers of France, Belgium, Denmark,
 Sweden, Estonia, Latvia and Slovakia, plus the United States (SEC EDGAR),
 Japan (FSA EDINET), Korea (FSS OpenDART), Taiwan (Taiwan Stock Exchange),
 Uzbekistan (openinfo.uz), New Zealand registered charities, and tax figures
@@ -28,7 +33,17 @@ day, so a backtest or a credit review sees what was on file at the time.
 > [Trading Agent Data Free Licence](https://www.tradingagentapp.com/licences/free);
 > using it means you accept that licence. See [Data licence](#data-licence).
 
-## Two ways to connect
+## Connect
+
+| Client | How |
+| --- | --- |
+| Claude (web, desktop, mobile) | add **Trading Agent Data** from the connectors directory |
+| ChatGPT | add the **Trading Agent Data** app |
+| Claude Code | `/plugin install trading-agent-data --marketplace Wei-LienWU/pit-fundamentals-mcp` adds the server and four skills: company financials, supplier check, compare companies, point in time |
+| Gemini CLI | `gemini extensions install https://github.com/Wei-LienWU/pit-fundamentals-mcp` |
+| Cursor and other clients | the remote server's URL, or the local server, as below |
+
+### Remote or local
 
 | | How | Install |
 | --- | --- | --- |
@@ -68,13 +83,13 @@ With a key, send it as a bearer token:
 }
 ```
 
-Claude Code:
+Claude Code, the server alone:
 
 ```bash
 claude mcp add --transport http pit-fundamentals https://www.tradingagentapp.com/api/mcp
 ```
 
-Claude.ai and ChatGPT: add a custom connector (Claude: Settings → Connectors
+Claude.ai and ChatGPT by hand: add a custom connector (Claude: Settings → Connectors
 → Add custom connector; ChatGPT: Settings → Apps → Advanced settings,
 developer mode) with the URL above. These screens take a URL only, so they
 answer without a key; to use your own key, use Claude Code, Cursor or the
