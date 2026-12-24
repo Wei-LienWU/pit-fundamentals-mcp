@@ -23,7 +23,7 @@ Aim for one short sheet the user can file, where every line has a date and a sou
 
 - Call `get_latest_fundamentals`. Take revenue (or gross profit where the filing gives that instead), operating income, net income, assets, equity, liabilities, current assets, current liabilities, cash and employees, where filed.
 - Note the period end, filing date, currency and basis (group accounts or the company's own).
-- For the sample companies the full history is open: use `get_fundamentals_history` to show the last three to five years.
+- For a trend, call `get_fundamentals_history` with a few metrics (`revenue,net_income,equity`) and `from` set five years back; without them the row limit can cut the older years. If the reply says `full_history: false`, it holds the most recent fiscal year only: show that year, and say that earlier years need a licence key.
 
 ## 4. What the accounts show
 
@@ -36,7 +36,7 @@ Work these out from the filed figures and show the arithmetic:
 
 ## 5. Group
 
-Call `get_group_structure`. It says whether the company has a parent on record and how many direct subsidiaries, as a summary without names. The file behind it covers only some countries (the reply's `scope` says which), so `found: false` does not show that a company has no parent. Write "no group record found" and suggest asking the company.
+Call `get_group_structure`. It says whether the company has a parent on record and how many direct subsidiaries, as a summary without names. The file behind it covers only some countries (the reply's `scope` says which), so `found: false` does not show that a company has no parent. Write "not covered by this source" if the company's country is outside that scope, otherwise "no group record found", and suggest asking the company.
 
 ## 6. Write the sheet
 

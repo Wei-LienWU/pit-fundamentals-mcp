@@ -17,7 +17,8 @@ Use the tools of the Trading Agent Data connector. They return figures as compan
 ## 2. Read the figures
 
 - Current figures: `get_latest_fundamentals` with the ticker. Name the metrics if the user asked for a few, such as `revenue,net_income`.
-- Several years or quarters: `get_fundamentals_history`, with `from` set to the earliest period end asked about.
+- The latest value can be a quarter for a company that files quarterly. If the user asks about a year, use the row whose `fp` is FY.
+- Several years or quarters: `get_fundamentals_history`, with `metric` and with `from` set to the earliest period end asked about. If the reply says `full_history: false`, it holds the most recent fiscal year only.
 - Metric names are listed by `get_coverage` (for example `revenue`, `net_income`, `assets`, `equity`, `cash_flow_operating`). If one comes back in `metrics_not_found`, take the matching name from that list, or leave `metric` out to get them all.
 - `get_data_dictionary` defines each detailed line item per market.
 - `found: false` means nothing is on file for that ticker. Read its `note`, then search by name.
