@@ -21,7 +21,7 @@ A figure for December is not known in December: it becomes known when the accoun
 
 ## How each market dates a filing
 
-`get_coverage` gives the rule per market. Most use the register's or regulator's own filing or publication date. Taiwan gives none per report, so the date there is the report's statutory deadline. For Sweden, Slovakia, Latvia and New Zealand charities, a date close to it stands in for the filing date; the methodology page has each rule: https://www.tradingagentapp.com/fundamentals/methodology
+`get_coverage` gives the rule per market. Most use the register's or regulator's own filing or publication date. Taiwan gives none per report, so the date there is the report's statutory deadline. For Sweden, Slovakia, Latvia and New Zealand charities, a date close to it stands in for the filing date.
 
 ## In a backtest
 

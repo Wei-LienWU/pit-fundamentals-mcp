@@ -9,7 +9,7 @@ Use the tools of the Trading Agent Data connector.
 
 ## 1. Fix the set
 
-- Get a ticker for each company with `search_companies` (or from its register number). Japanese tickers are EDINET codes, not stock codes: Toyota Motor is `E02144.JP`.
+- Get a ticker for each company with `search_companies` (or from its register number). Japanese tickers use the EDINET code, not the stock code: Toyota Motor is EDINET code E02144 in market JP. Take the ticker as the search returns it.
 - A name such as Toyota matches subsidiaries in several markets. If the user does not say which one, take the group's parent, and say so: parent and subsidiary can have very different figures.
 - `compare_companies` takes up to 10 tickers and one to five metrics per call. Make a second call for more.
 - The connector finds companies by name or number, not by industry or size. For a peer set, ask the user for names, or propose names and have the user confirm them.

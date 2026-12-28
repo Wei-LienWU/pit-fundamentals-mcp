@@ -10,7 +10,7 @@ Aim for one short sheet the user can file, where every line has a date and a sou
 ## 1. Identify the legal entity
 
 - Ask for the registered name, the country and the register number if the user has them. The number on an invoice or contract is a better key than a trading name.
-- With the number, build the ticker: `54562519.DK` (CVR), `0403091220.BE` (KBO/BCE), `775670417.FR` (SIREN), `5560356163.SE` (organisation number, no hyphen), `10238429.EE`, `35942894.SK` (IČO), `40003032949.LV`. Otherwise call `search_companies` with the name and `market`.
+- With the number, build the ticker: the number, a full stop and the market code, with no spaces. The market codes are DK (with the CVR number), BE (KBO/BCE number), FR (SIREN), SE (organisation number, no hyphen), EE, SK (IČO) and LV (registration number). Otherwise call `search_companies` with the name and `market`.
 - Compare the name, market and number returned with what the user gave. If more than one entity fits, list them and ask. Do not guess.
 
 ## 2. Register status

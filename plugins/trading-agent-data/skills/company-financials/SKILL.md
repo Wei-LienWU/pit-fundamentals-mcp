@@ -12,7 +12,7 @@ Use the tools of the Trading Agent Data connector. They return figures as compan
 - Call `search_companies` with the name. Add `market` (for example `DK`, `JP`, `TW`) when the user names a country.
 - One name can match companies in several markets, such as LEGO A/S in Denmark and a US company whose ticker is LEGO. Use the entity in the market the user means, and say which one it was (name, ticker, market).
 - If it is not clear which one the user means, list the matches with their markets and ask.
-- With a register number, skip the search. The ticker is the number and the market: `54562519.DK` (CVR), `0403091220.BE` (KBO/BCE), `775670417.FR` (SIREN), `5560356163.SE`, `10238429.EE`, `35942894.SK`, `40003032949.LV`.
+- With a register number, skip the search. The ticker is the number, a full stop and the market code, with no spaces. The market codes are DK (with the CVR number), BE (KBO/BCE number), FR (SIREN), SE (organisation number, no hyphen), EE, SK (IČO) and LV (registration number).
 
 ## 2. Read the figures
 
