@@ -1,6 +1,6 @@
 ---
 name: point-in-time
-description: Find what a company had reported by a past date, without look-ahead. Use for backtests, event studies and reviews of what was on file when a decision was made, or when the user asks when a figure became public, or what an earlier filing said. Uses the filing date of each figure, not the period end.
+description: Find what a company had reported by a past date, without look-ahead bias. Use for backtests, event studies, research datasets and reviews of what was on file when a decision was made, or when the user asks when a company filed its accounts, when a figure became public, or what an earlier filing said before it was restated. Uses the filing date of each figure, not the period end.
 ---
 
 # What had been filed by a past date

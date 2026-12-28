@@ -1,6 +1,6 @@
 ---
 name: compare-companies
-description: Compare companies or competitors side by side on filed figures such as revenue, profit, margins, assets and equity. Use for competitor and peer analysis, benchmarking, company research and collecting candidates for transfer pricing comparables, for private and listed companies in 14 markets. Checks period, currency and accounting basis before ranking anything.
+description: Compare companies or competitors side by side on filed figures such as revenue, profit, margins, assets and equity. Use for competitor and peer analysis, benchmarking, market maps, company research and collecting candidates for transfer pricing comparables, or when the user asks which company is bigger, growing faster or more profitable. For private and listed companies in 14 markets. Checks period, currency and accounting basis before ranking anything.
 ---
 
 # Compare companies on filed figures

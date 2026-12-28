@@ -1,6 +1,6 @@
 ---
 name: supplier-check
-description: Check a supplier, customer or other counterparty from its filed accounts. Use for KYB, vendor onboarding, supplier due diligence, or when the user asks whether a company exists in a register, is in liquidation, makes a profit or has positive equity. Covers private and listed companies in 14 markets. Gives register status where the register publishes one, the latest filed accounts and what they show, each line with its date and source.
+description: Check a supplier, customer, tenant or other counterparty from its filed accounts. Use for KYB, vendor onboarding, supplier due diligence, or when the user asks whether a foreign company is real, exists in a register, is in liquidation, makes a profit, has positive equity, or what its accounts show before working with it. Covers private and listed companies in 14 markets. Gives register status where the register publishes one, the latest filed accounts and what they show, each line with its date and source.
 ---
 
 # Check a counterparty from its filed accounts

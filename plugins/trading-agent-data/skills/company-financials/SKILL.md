@@ -1,6 +1,6 @@
 ---
 name: company-financials
-description: Look up a company's filed financial statements. Use when the user asks for a company's revenue, profit, assets, equity, cash flow, balance sheet, income statement or other annual-report figures, or how they changed over the years, for private and listed companies in the 14 markets Trading Agent Data covers (US, Japan, South Korea, Taiwan, France, Belgium, Denmark, Sweden, Estonia, Slovakia, Latvia, Uzbekistan, New Zealand charities, large Australian entities). Picks the right legal entity and gives each figure with its period, filing date and source.
+description: Look up a company's filed financial statements and annual accounts. Use when the user asks for a company's revenue or turnover, profit, assets, equity, cash flow, balance sheet, income statement or annual report, how they changed over the years, or how to get the accounts of a private company or a foreign company from its registration number or VAT number. Covers private and listed companies in the 14 markets of Trading Agent Data (US, Japan, South Korea, Taiwan, France, Belgium, Denmark, Sweden, Estonia, Slovakia, Latvia, Uzbekistan, New Zealand charities, large Australian entities). Picks the right legal entity and gives each figure with its period, filing date and source.
 ---
 
 # Company financials from filings
