@@ -5,7 +5,7 @@
 
 An MCP server with company financial statements for Claude, ChatGPT, GitHub Copilot,
 Gemini CLI, Cursor and any other MCP client: balance sheet, income statement and cash
-flow figures from annual accounts and SEC 10-K and 10-Q filings, with **the filing date on
+flow figures from annual accounts and SEC 10-K and 10-Q filings, with **a date and a source on
 every figure**. [Check 30 of them against the official filings](https://www.tradingagentapp.com/fundamentals/check-our-figures).
 For KYB and supplier checks, equity research, competitor comparison,
 transfer pricing comparables and point-in-time backtests.
