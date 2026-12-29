@@ -35,7 +35,8 @@ export const MARKET_SEMANTICS =
   "(served as filed; the flag does not say which filing is wrong, and ratios from it carry it too). .TW filing " +
   "dates are the statutory deadline of the company's report, a proxy, not the actual release date: usually on or " +
   "after it, but a company that files late publishes after this date. .BE is Belgian STATUTORY SOLO accounts, never group " +
-  "consolidation. .NZC is New Zealand REGISTERED CHARITIES (Charities Register annual returns), not companies; " +
+  "consolidation. In a group with minority holders, net_income is the parent company's share for US and .JP " +
+  "filers and includes the minority holders' share for .KS, .KQ, .TW and .DK annual/ifrs. .NZC is New Zealand REGISTERED CHARITIES (Charities Register annual returns), not companies; " +
   "their `filed` is the New Zealand date of the register's record date when we first stored the return, and a " +
   "return amended later stays as stored. Their assets, liabilities and equity are given only where the three " +
   "balance; a missing figure means not stated, never zero. .FR is INPI's register of annual accounts: `filed` is " +
@@ -176,6 +177,10 @@ const DATA_CAVEATS =
   "charities, flags in `form`). Detailed line items follow local accounting rules and keep the filed sign " +
   "(capex is negative in Taiwan and Japan); get_data_dictionary defines them per market. The source licences " +
   "require each reply's `attribution` and `licence` notices to accompany the figures.";
+
+/** What the tools are not for; closes the longer descriptions. */
+const NOT_FOR =
+  " Not for stock quotes, forecasts, news or a company registered outside the markets get_coverage lists.";
 
 /** Every tool only reads published filings: no tool changes anything, and
  *  the same call gives the same answer until a new filing arrives. Clients
@@ -339,6 +344,37 @@ export const MAX_ROWS = 250;
 export const MAX_COMPARE = 10;
 export const MAX_COMPARE_METRICS = 5;
 
+/** Metrics stated at a date, and ratios. Every other metric covers a stretch
+ *  of time, so a quarter's value and a full year's cannot be set side by side. */
+export const NOT_OVER_TIME = new Set([
+  "assets", "liabilities", "equity", "cash", "long_term_debt",
+  "trade_receivables", "trade_and_other_receivables", "inventories", "trade_payables", "trade_and_other_payables",
+  "ppe", "noncurrent_assets", "current_assets", "current_liabilities", "retained_earnings", "working_capital",
+  "minority_interest", "temporary_equity", "land_and_buildings", "land", "buildings", "pension_provisions",
+  "net_margin", "gross_margin", "operating_margin", "asset_turnover", "roa", "roe", "debt_to_equity", "current_ratio",
+]);
+
+/** compare_companies: each value is the company's latest one, which can be a
+ *  quarter for one company and a full year for another. Returns a sentence
+ *  that says so, or null when no metric mixes the two. */
+export function periodWarning(companies, metrics) {
+  const mixed = metrics.filter((m) => {
+    if (NOT_OVER_TIME.has(m)) return false;
+    const fps = companies.map((c) => c.values?.[m]?.fp).filter(Boolean);
+    return fps.includes("FY") && fps.some((p) => p !== "FY");
+  });
+  if (!mixed.length) return null;
+  const shorter = companies.flatMap((c) => {
+    const v = mixed.map((m) => c.values?.[m]).find((x) => x?.fp && x.fp !== "FY");
+    return v ? [`${c.ticker} (${v.fy} ${v.fp})`] : [];
+  });
+  return (
+    `Different lengths of time: for ${mixed.join(", ")}, the value is for one quarter for ${shorter.join(", ")} and for ` +
+    "a full year for the others. Do not set these amounts side by side or rank them. For the full-year values, take the " +
+    "rows with fp FY from get_fundamentals_history."
+  );
+}
+
 /** as_of and from are compared with dates as text on the server, which now
  *  refuses any other spelling (400). Checked here too, so a model gets the
  *  rule in the tool schema rather than from an error. */
@@ -457,6 +493,11 @@ export function registerTools(server, { z, api, search, around, notice, coverage
     if (access) out.content.push({ type: "text", text: access });
     return out;
   };
+  /** The tool worked and there is nothing on file: an ordinary answer, as
+   *  get_group_structure gives for an id in no record. isError is for a call
+   *  that failed; a client that counts those, or a model that reads one, would
+   *  take "no such ticker" for a server that does not work. */
+  const asNotFound = (message, extra = {}) => asText({ found: false, note: message, ...extra });
   const wrap = (name, fn) => (args, ctx) =>
     typeof around === "function" ? around(name, args ?? {}, () => fn(args, ctx)) : fn(args, ctx);
   const registerTool = (name, config, fn) => server.registerTool(name, config, wrap(name, fn));
@@ -467,12 +508,12 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "Latest fundamentals for a company",
       annotations: { ...READ_ONLY, title: "Latest fundamentals for a company" },
       description:
-        "The most recent reported value of each metric for one ticker, each with its period (fy, fp), " +
-        "period end, filing date and form. Use it for a company's current figures, or with as_of for what had " +
-        "been filed by a given day. search_companies maps a company name to its ticker. " +
-        "Inputs: ticker (e.g. AAPL, 2330.TW, 005930.KS, 0403091220.BE, 775670417.FR, CC21860.NZC, and " +
-        "10238429.EE, 5560356163.SE, 47239255.SK, 40003032949.LV where get_coverage lists them, and " +
-        "96002925948.AU for Australia's tax figures); metric " +
+        "Use when someone asks for a company's latest reported revenue, profit, assets or equity, listed " +
+        "or private, or what it had reported by a given day (as_of). Returns the most recent value of each metric for " +
+        "one ticker, with its period (fy, fp), period end, filing date and form. " +
+        "Inputs: ticker (AAPL, 2330.TW, 005930.KS; in a register market the registration number and suffix: " +
+        "0403091220.BE, 775670417.FR, 47239255.SK, CC21860.NZC; " +
+        "96002925948.AU, tax figures); metric " +
         "(comma-separated; a name we do not hold is listed in metrics_not_found); as_of (only filings dated on or " +
         "before that day); compact (true leaves out market_notes and schema). Without a licence key, a company " +
         "outside the full-history sample answers from its most recent reported fiscal year only (history_depth " +
@@ -480,7 +521,7 @@ export function registerTools(server, { z, api, search, around, notice, coverage
         "own latest value, so two metrics can come from different periods; a quarterly fp is ONE quarter's " +
         "figure, not a year; check `stale` (true: the company has filed since without this metric, so the " +
         "figure is not current). " +
-        DATA_CAVEATS + (KNOWN_ISSUES_TEXT ? ` ${KNOWN_ISSUES_TEXT}` : ""),
+        DATA_CAVEATS + (KNOWN_ISSUES_TEXT ? ` ${KNOWN_ISSUES_TEXT}` : "") + NOT_FOR,
       inputSchema: z.object({
         ticker: tickerInput,
         metric: z.string().optional().describe("Comma-separated metrics, e.g. revenue,net_income. Omit for all."),
@@ -492,7 +533,7 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       try {
         const out = await api("/fundamentals", { ticker, metric, as_of, view: "latest" });
         const empty = noDataMessage(out, ticker, metric);
-        if (empty) return asError(new Error(empty));
+        if (empty) return asNotFound(empty);
         const notFound = missingMetrics(metric, out.data);
         return asText({
           ...envelope(out, compact),
@@ -514,15 +555,16 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "Reported history for a company",
       annotations: { ...READ_ONLY, title: "Reported history for a company" },
       description:
-        "The stored figures for one ticker, one row per metric and period, each with its period (fy, fp), " +
-        "period end, filing date and form. Use it for trends and for what was on file at a past date. Inputs: " +
+        "Use when someone asks for several years, a trend, or the figures on file at a past date. Returns the stored " +
+        "figures for one ticker, one row per metric and period, each with its period (fy, fp), " +
+        "period end, filing date and form. Inputs: " +
         "ticker, metric (comma-separated), from (earliest period end), as_of (only filings dated on or before " +
         `that day), max_rows (1-${MAX_ROWS}, default ${MAX_ROWS}), compact (true leaves out market_notes and ` +
         "schema). Without a licence key, a company outside the full-history sample answers with its most recent " +
         "reported fiscal year only: full_history false and history_depth say so, and older filings exist. Long " +
         "histories are capped at max_rows, keeping the most recent rows of EVERY metric (per_metric says how many " +
         "of each); metric and from select older rows. " +
-        DATA_CAVEATS + (KNOWN_ISSUES_TEXT ? ` ${KNOWN_ISSUES_TEXT}` : ""),
+        DATA_CAVEATS + (KNOWN_ISSUES_TEXT ? ` ${KNOWN_ISSUES_TEXT}` : "") + NOT_FOR,
       inputSchema: z.object({
         ticker: tickerInput,
         metric: z.string().optional().describe("Comma-separated metrics, e.g. revenue,net_income"),
@@ -542,7 +584,7 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       try {
         const out = await api("/fundamentals", { ticker, metric, as_of, from });
         const empty = noDataMessage(out, ticker, metric);
-        if (empty) return asError(new Error(empty));
+        if (empty) return asNotFound(empty);
         const all = out.data ?? [];
         const cap = max_rows ?? MAX_ROWS;
         const { rows, per_metric } = recentRowsPerMetric(all, cap);
@@ -580,12 +622,14 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "Find a ticker by company name",
       annotations: { ...READ_ONLY, title: "Find a ticker by company name" },
       description:
-        "Look up the ticker for a company name or partial symbol — 'Apple', 'TSMC', '2330', 'samsung', " +
-        "'LVMH'. Returns up to 8 matches, each with its ticker, name and market; a local subsidiary or a " +
-        "namesake in another country can share a name, and the market tells them apart. market (" +
+        "Use when you have a company's name or part of its symbol and need its ticker: 'Apple', 'TSMC', '2330', " +
+        "'samsung', 'LVMH'. Returns up to 8 matches, each with its ticker, name and market; a local subsidiary or a " +
+        "namesake in another country can share a name, and the market tells them apart. A registration number needs no " +
+        "lookup: with the market's suffix it is the ticker (29800758.DK, 47239255.SK, 775670417.FR). market (" +
         MARKET_CODES.join(", ") +
         ") limits the search to one market. Results with market NZC are New Zealand registered charities, " +
-        "not companies.",
+        "not companies. Not for lists of companies by size or industry; a company registered outside these markets " +
+        "is not in the data.",
       inputSchema: z.object({
         query: z
           .string()
@@ -628,10 +672,11 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "What data is available",
       annotations: { ...READ_ONLY, title: "What data is available" },
       description:
-        "Markets covered, company counts, history depth per market, the companies that answer with full " +
+        "Use when someone asks which countries, companies or metrics are covered, how far back, or under which " +
+        "licence. Returns the markets, company counts, history depth per market, the companies that answer with full " +
         "history without a licence key (full_history_sample), the metric vocabulary, the source attributions " +
         "that must travel with the data, and the licence the data is supplied under (for a time-limited key, " +
-        "its terms and end date). compact (true) leaves out the per-market notes." +
+        "its terms and end date). compact (true) leaves out the per-market notes. Not for one company's figures." +
         (coverageExtra?.description ? ` ${coverageExtra.description}` : ""),
       inputSchema: z.object({ compact: compactInput }),
     },
@@ -677,12 +722,13 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "What each detailed line item means, per market",
       annotations: { ...READ_ONLY, title: "What each detailed line item means, per market" },
       description:
-        "The data dictionary of the detailed line items: for every metric, its definition, per market whether it is " +
+        "Use when someone asks what a line item means, or whether it can be compared across markets. Returns the data " +
+        "dictionary of the detailed line items: for every metric, its definition, per market whether it is " +
         "read and what the local line includes (or why a market has none), and the markets whose data carries it; the " +
         "figures we calculate from them, with their formulas; and the rules that apply to all " +
-        "of them (dating, signs, annual-only cash-flow lines, small employers). Use it before comparing a line " +
-        "item across markets, or to learn what a line-item code means. It also defines company.industry and " +
-        "company.status (the register's industry code and legal status, with source and dates), per market. Codes: " + LINE_ITEM_CODES + ".",
+        "of them (dating, signs, annual-only cash-flow lines, small employers). It also defines company.industry and " +
+        "company.status (the register's industry code and legal status, with source and dates), per market. Codes: " +
+        LINE_ITEM_CODES + ". Definitions only, no company's figures.",
       inputSchema: z.object({}),
     },
     async () => {
@@ -704,14 +750,16 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "A company's legal status in its register",
       annotations: { ...READ_ONLY, title: "A company's legal status in its register" },
       description:
-        "The register's legal status of one company: value (active, no_end_recorded, in_restructuring, " +
+        "Use when someone asks whether a company is active, in liquidation, bankrupt or dissolved, by name or by " +
+        "registration number. Returns the register's legal status of one company: value (active, no_end_recorded, in_restructuring, " +
         "dissolution_recorded, in_liquidation, bankrupt, dissolved, deregistered), the register's own code and label, " +
         "since (the date the source gives for it taking effect; null where it gives none), as_of (the date the source " +
         "stated it) and availability (available, none_stated, not_collected, unavailable, not_in_warehouse). Status is " +
-        "collected for some register markets only (get_data_dictionary's company_attributes lists them); the others " +
+        "collected for some register markets only, among them Slovakia, Estonia and Latvia (get_data_dictionary's " +
+        "company_attributes lists them); the others " +
         "answer not_collected. no_end_recorded means the register records no end and no open proceeding; it is not " +
-        "a statement that the company is active. Inputs: ticker; as_of (the status on that day by the source's own " +
-        "dates; needs a licence key).",
+        "a statement that the company is active. Inputs: ticker (47239255.SK); as_of (the status on that day by the " +
+        "source's own dates; needs a licence key). Not a credit check.",
       inputSchema: z.object({
         ticker: tickerInput,
         as_of: isoDay("Status on this day, YYYY-MM-DD, by the source's own dates (needs a licence key)"),
@@ -723,7 +771,7 @@ export function registerTools(server, { z, api, search, around, notice, coverage
         const company = out?.company ?? {};
         const status = company.status ?? null;
         if (!company.market || (isEmptyData(out?.data) && (!status || status.availability === "not_in_warehouse"))) {
-          return asError(new Error(noDataMessage({ ...out, data: {} }, ticker, null)));
+          return asNotFound(noDataMessage({ ...out, data: {} }, ticker, null));
         }
         const cur = status?.current ?? null;
         const meanings = out?.company_schema?.status?.values ?? {};
@@ -769,14 +817,16 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "Compare companies side by side",
       annotations: { ...READ_ONLY, title: "Compare companies side by side" },
       description:
-        `The latest filed value of one to ${MAX_COMPARE_METRICS} metrics for up to ${MAX_COMPARE} companies, side by ` +
+        "Use when someone asks how several named companies compare, or which of them is larger. Returns the latest " +
+        `filed value of one to ${MAX_COMPARE_METRICS} metrics for up to ${MAX_COMPARE} companies, side by ` +
         "side, each value with its period (fy, fp, end), filing date, basis (consolidated, solo or reported), unit and " +
         "source register. Values are as filed, in each company's own currency and unit, never converted; compare fy, " +
-        "fp, end and basis before reading two values together. Inputs: tickers (list), metric (comma-separated, e.g. " +
+        "fp, end and basis before reading two values together (period_warning says so when a quarter stands beside a full " +
+        "year). Inputs: tickers (list), metric (comma-separated, e.g. " +
         "revenue,net_income), as_of (only filings dated on or before that day; needs a licence key), compact (true " +
         "leaves out market_notes). Each company counts as one call against the rate limit and, for a key with a " +
         "company limit, as one company read. " +
-        DATA_CAVEATS,
+        DATA_CAVEATS + " Not for lists of companies by size or industry: it needs the tickers.",
       inputSchema: z.object({
         tickers: z
           .array(tickerInput)
@@ -805,7 +855,7 @@ export function registerTools(server, { z, api, search, around, notice, coverage
             try {
               const out = await api("/fundamentals", { ticker: t, metric: metrics.join(","), as_of, view: "latest" });
               const empty = noDataMessage(out, t, metrics.join(","));
-              if (empty && !out?.company?.market) return { t, error: empty };
+              if (empty && !out?.company?.market) return { t, error: empty, missing: true };
               return { t, out };
             } catch (e) {
               return { t, error: (e instanceof Error ? e.message : String(e)).trim() || "the data service gave no reason" };
@@ -813,7 +863,12 @@ export function registerTools(server, { z, api, search, around, notice, coverage
           }),
         );
         const ok = results.filter((r) => r.out);
-        if (!ok.length) throw new Error(results.map((r) => `${r.t}: ${r.error}`).join(" "));
+        if (!ok.length) {
+          const why = results.map((r) => `${r.t}: ${r.error}`).join(" ");
+          // Every ticker unknown is an answer; one refused or failed call is not.
+          if (results.every((r) => r.missing)) return asNotFound(why);
+          throw new Error(why);
+        }
         const attribution = {};
         let licence;
         const companies = results.map(({ t, out, error }) => {
@@ -839,9 +894,11 @@ export function registerTools(server, { z, api, search, around, notice, coverage
           };
         });
         const limited = ok.some((r) => limitedReply(r.out));
+        const warning = periodWarning(companies, metrics);
         return asText({
           metrics,
           as_of: as_of ?? null,
+          ...(warning ? { period_warning: warning } : {}),
           companies,
           note:
             "null means the company's filings held here do not state that metric (in the latest fiscal year, where " +
@@ -865,14 +922,15 @@ export function registerTools(server, { z, api, search, around, notice, coverage
       title: "Group structure summary for a company",
       annotations: { ...READ_ONLY, title: "Group structure summary for a company" },
       description:
-        "A summary of one entity's place in the group-structure file (GLEIF relationship records, golden copy): whether " +
+        "Use when someone asks whether a company has a parent company or how many subsidiaries it has. Returns a " +
+        "summary of one entity's place in the group-structure file (GLEIF relationship records, golden copy): whether " +
         "the file holds a current direct and a current ultimate accounting consolidating parent for it, and how many " +
         "current direct subsidiaries it has there, with the golden-copy date; for a US ticker, also how many subsidiaries " +
         "the issuer lists in Exhibit 21 to its latest 10-K (SEC EDGAR, a count). Summary only, the same for every key: no " +
         "names, LEIs, register numbers, periods or percentages; the reply says how the relationships themselves are " +
         "supplied. The file covers relationships where the child or the parent has its legal address in the United " +
         "States, the United Kingdom, Germany, France, Italy or Spain. Input: id, a ticker (e.g. FOXF, or a register-" +
-        "number ticker such as 493455042.FR) or a 20-character LEI.",
+        "number ticker such as 493455042.FR) or a 20-character LEI. Not for who holds the shares.",
       inputSchema: z.object({
         id: z
           .string()
