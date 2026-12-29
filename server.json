@@ -7,7 +7,7 @@
     "url": "https://github.com/Wei-LienWU/pit-fundamentals-mcp",
     "source": "github"
   },
-  "version": "0.5.4",
+  "version": "0.5.5",
   "websiteUrl": "https://www.tradingagentapp.com/developers#mcp",
   "icons": [
     {
@@ -31,6 +31,24 @@
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "pit-fundamentals-mcp",
       "version": "0.5.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "description": "Optional. Without a key, replies cover each company's most recent reported fiscal year. A licence key adds full filing history and as_of. Keys: https://www.tradingagentapp.com/developers",
+          "format": "string",
+          "isSecret": true,
+          "name": "TRADINGAGENT_API_KEY"
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "company-accounts-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
       },
